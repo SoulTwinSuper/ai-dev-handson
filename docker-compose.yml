@@ -1,0 +1,34 @@
+# 実習システムの開発用構成。
+# ポートは、自分のパソコンだけ（127.0.0.1）に公開する。
+# Docker は、ufw などのファイアウォールを迂回して、ポートを公開してしまう。公開範囲は、必ず明示する（インフラ構築編・セキュリティ編）。
+services:
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://helpdesk:${POSTGRES_PASSWORD:-change-me}@db:5432/helpdesk
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: always
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: helpdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: helpdesk
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U helpdesk -d helpdesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: always
+
+volumes:
+  db_data:
