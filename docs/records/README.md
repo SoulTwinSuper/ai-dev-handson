@@ -1,0 +1,35 @@
+# docs/records — 記録（開発の道具）
+
+AI は、会話をまたいで忘れます。**記録が、文脈をつなぎます。** 書くタイミングを決めて、**ひな形**（`templates/`）で、短く、すぐ書きます。
+
+| 記録 | 置き場 | 書くタイミング | ひな形 |
+|---|---|---|---|
+| 実装問題の履歴 | `issues/` | **問題を、解決するたび** | `templates/issue.md` |
+| 決定の記録（ADR）| `decisions/` | 設計・技術を選んだ時 | `templates/decision.md` |
+| 日誌 | `journal/` | 開始・終了・話題の切替 | `templates/journal.md` |
+| 会話の要約 | `conversations/` | 話題が変わった時 | `templates/conversation.md` |
+| 反映の履歴 | `deploys/` | 反映するたび | `templates/deploy.md` |
+
+## 規則
+
+- **AI が下書きを作り、人が確認して確定**する。
+- **認証情報・IP・個人情報を、書かない。** 書く前に、`scripts/check_publish.sh` で検査する。
+- **事実／推測／未確認を、書き分ける。** 確認日を書く。
+- **誤りは、消さずに、訂正の経緯を残す。**
+- 繰り返す教訓は、`CLAUDE.md`（指示ファイル）に入れる。
+
+## 索引
+
+### 実装問題（`issues/`）
+
+| 番号 | 要約 | 日付 |
+|---|---|---|
+| [001](issues/001-commit-author-email.md) | コミットの作者情報に、個人のメールアドレスが入っていた | 2026-11-29 |
+| [002](issues/002-port-conflict.md) | 確認環境で、既定のポートが、別のシステムと重なった | 2026-11-29 |
+
+### 決定の記録（`decisions/`）
+
+| 番号 | 決めたこと | 日付 |
+|---|---|---|
+| [0001](decisions/0001-license-and-publication.md) | MIT ライセンスで、公開リポジトリにする | 2026-11-29 |
+| [0002](decisions/0002-bind-ports-to-loopback.md) | コンテナのポートは、127.0.0.1 だけに公開する | 2026-11-29 |
