@@ -4,3 +4,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+# AI ツールの個人用の設定（共有しない）
+CLAUDE.local.md
+.claude/settings.local.json
