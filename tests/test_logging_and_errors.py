@@ -196,7 +196,7 @@ def test_app_code_does_not_print_or_use_the_root_logger():
     """print と、素の logging.info は、使わない（構造化ログの、log_event を、使う）。"""
     problems = []
     for path in _python_files():
-        if path.name == "cli.py":  # 運用コマンドは、利用者に、結果を、表示する
+        if path.name in ("cli.py", "migrate.py"):  # 運用コマンドは、利用者に、結果を、表示する
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):

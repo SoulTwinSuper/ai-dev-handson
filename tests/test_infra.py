@@ -14,6 +14,9 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 
 
+ONE_SHOT = {"migrate"}  # 1 回だけ実行して終了するサービス（データベースの構造の変更）
+
+
 class ComposeLoader(yaml.SafeLoader):
     """Compose の独自のタグ（!reset・!override）を、読める。"""
 
@@ -113,14 +116,24 @@ def test_secrets_are_not_written_in_the_compose_files(dev, prod):
 # --- 再起動と死活確認（NFR-AVL-001・NFR-OPS-003。Soul-Twin #118）---
 def test_every_service_restarts_automatically_in_production(prod):
     """再起動の後に、戻らず、3 日間、停止した事故（Soul-Twin #118）の、再発防止。"""
-    missing = [name for name, service in prod["services"].items() if service.get("restart") != "always"]
+    # 構造の変更（migrate）は、1 回だけ実行して、終了する（常駐しない）。それ以外は、全て、常駐
+    missing = [name for name, service in prod["services"].items()
+               if name not in ONE_SHOT and service.get("restart") != "always"]
     assert not missing, f"restart: always がない: {missing}"
+    assert prod["services"]["migrate"]["restart"] == "no"  # 失敗した構造の変更を、繰り返さない
 
 
 def test_every_service_has_a_health_check(dev, prod):
-    for name in set(dev["services"]) | set(prod["services"]):
+    for name in (set(dev["services"]) | set(prod["services"])) - ONE_SHOT:
         service = {**dev["services"].get(name, {}), **prod["services"].get(name, {})}
         assert "healthcheck" in service, f"{name} に、healthcheck がない"
+
+
+def test_the_application_starts_only_after_the_migration_succeeded(prod):
+    """構造の変更が失敗したら、アプリは、起動しない（古い構造に、新しいアプリが、つながらない）。決定 0038。"""
+    assert prod["services"]["api"]["depends_on"]["migrate"]["condition"] == "service_completed_successfully"
+    assert prod["services"]["api"]["environment"]["AUTO_CREATE_TABLES"] == "false"  # 表は、マイグレーションが作る
+    assert prod["services"]["migrate"]["command"] == ["python", "-m", "app.migrate"]
 
 
 def test_services_start_in_dependency_order_after_healthy(prod):
@@ -196,7 +209,7 @@ def test_shell_scripts_have_valid_syntax(name):
 
 def test_the_restore_script_refuses_to_overwrite_the_production_database():
     script = (ROOT / "scripts" / "backup_db.sh").read_text(encoding="utf-8")
-    assert '[ "$name" != "helpdesk" ]' in script
+    assert '[ "$name" != "$db_name" ]' in script
 
 
 # --- 設計書と、設定の、一致 ---

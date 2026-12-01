@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import { ROLE_LABEL } from "../labels";
-import { formatDateTime } from "../logic";
+import { MAX_PAGE, formatDateTime } from "../logic";
 import { ErrorNotice, useAction, useLoad } from "../ui";
 import type { Role } from "../types";
 import type { Session } from "../App";
@@ -12,7 +12,7 @@ export function Admin({ session }: { session: Session }) {
   const [page, setPage] = useState(1);
   const logs = useLoad(() => api.listAuditLogs(page), [page]);
   const action = useAction();
-  const lastPage = logs.data ? Math.max(1, Math.ceil(logs.data.total / logs.data.page_size)) : 1;
+  const lastPage = logs.data ? Math.min(MAX_PAGE, Math.max(1, Math.ceil(logs.data.total / logs.data.page_size))) : 1;
 
   return (
     <>

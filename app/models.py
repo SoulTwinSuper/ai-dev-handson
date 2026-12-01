@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, UtcDateTime, utcnow
@@ -32,6 +32,10 @@ class Category(StrEnum):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("role IN ('requester', 'agent', 'admin')", name="ck_users_role"),
+        CheckConstraint("failed_login_count >= 0", name="ck_users_failed_login_count"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
@@ -45,6 +49,10 @@ class User(Base):
 
 class Ticket(Base):
     __tablename__ = "tickets"
+    __table_args__ = (
+        CheckConstraint("category IN ('account', 'device', 'application', 'other')", name="ck_tickets_category"),
+        CheckConstraint("status IN ('new', 'in_progress', 'resolved', 'closed')", name="ck_tickets_status"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     title: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -91,6 +99,7 @@ class AiDraft(Base):
 
 class Attachment(Base):
     __tablename__ = "attachments"
+    __table_args__ = (CheckConstraint("size >= 0", name="ck_attachments_size"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id"), nullable=False)
@@ -113,3 +122,18 @@ class AuditLog(Base):
     target_type: Mapped[str] = mapped_column(String(30), nullable=False)
     target_id: Mapped[int] = mapped_column(Integer, nullable=False)
     at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+
+
+# --- 索引（docs/db/物理設計.md。マイグレーション 0002 と、一致させる。`alembic check` が、差分を、検出する）---
+# 検索（件名・本文の部分一致）の、pg_trgm の索引は、PostgreSQL の機能のため、マイグレーション 0003 だけで、管理する
+Index("ix_tickets_created", Ticket.created_at.desc(), Ticket.id.desc())
+Index("ix_tickets_requester_created", Ticket.requester_id, Ticket.created_at.desc(), Ticket.id.desc())
+Index("ix_tickets_status_created", Ticket.status, Ticket.created_at.desc(), Ticket.id.desc())
+Index("ix_tickets_closed_at", Ticket.closed_at,
+      postgresql_where=text("status = 'closed'"), sqlite_where=text("status = 'closed'"))
+Index("ix_tickets_similar", Ticket.category, Ticket.resolved_at.desc(), Ticket.id.desc(),
+      postgresql_where=text("status IN ('resolved', 'closed')"), sqlite_where=text("status IN ('resolved', 'closed')"))
+Index("ix_comments_ticket", Comment.ticket_id, Comment.id)
+Index("ix_ai_drafts_ticket", AiDraft.ticket_id)
+Index("ix_attachments_ticket", Attachment.ticket_id)
+Index("ix_audit_logs_at", AuditLog.at.desc(), AuditLog.id.desc())

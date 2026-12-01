@@ -1,6 +1,9 @@
 // 画面の、小さな、判断。業務ルールではなく、表示のため。権限・遷移の判断は、API（決定 0007・0030）
 import type { Role, TicketStatus } from "./types";
 
+/** ページ送りの上限（API と同じ。決定 0041）。10,000 件を超える時は、絞り込む */
+export const MAX_PAGE = 500;
+
 /** 状態の変更で、選択肢に出す次の状態。状態遷移表（changeTicketStatus）と、同じ。テストで、文書と照合する */
 export const NEXT_STATUS: Record<TicketStatus, TicketStatus[]> = {
   new: ["in_progress"],

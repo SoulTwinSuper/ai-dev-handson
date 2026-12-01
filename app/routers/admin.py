@@ -10,6 +10,7 @@ from app import schemas
 from app.deps import ADMIN_ONLY, get_db
 from app.models import User
 from app.services import report_service, ticket_service, user_service
+from app.services.ticket_service import MAX_PAGE
 
 router = APIRouter(tags=["admin"])
 
@@ -27,7 +28,7 @@ def update_user(
 
 @router.get("/api/audit-logs", operation_id="listAuditLogs", response_model=schemas.AuditLogList)
 def list_audit_logs(
-    page: int = Query(default=1, ge=1), admin: User = ADMIN_ONLY, db: Session = Depends(get_db)
+    page: int = Query(default=1, ge=1, le=MAX_PAGE), admin: User = ADMIN_ONLY, db: Session = Depends(get_db)
 ):
     items, total = report_service.list_audit_logs(db, admin, page)
     return schemas.AuditLogList(

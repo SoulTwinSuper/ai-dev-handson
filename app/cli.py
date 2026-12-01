@@ -55,11 +55,14 @@ def main(argv: list[str] | None = None) -> int:
     admin = sub.add_parser("create-admin", help="最初の管理者を作る（パスワードは、対話で入力）")
     admin.add_argument("--email", required=True)
     sub.add_parser("auto-close", help="自動クローズを、手動で実行")
+    retention = sub.add_parser("retention-list", help="保持期間を過ぎた問い合わせを、一覧する（削除は、しない）")
+    retention.add_argument("--limit", type=int, default=1000)
     args = parser.parse_args(argv)
 
     settings = load_settings()
-    engine = make_engine(settings.database_url)
-    Base.metadata.create_all(engine)
+    engine = make_engine(settings.database_url, settings)
+    if settings.auto_create_tables:  # 本番は、表を、マイグレーションが、作る
+        Base.metadata.create_all(engine)
     factory = make_session_factory(engine)
 
     if args.command == "create-admin":
@@ -83,6 +86,19 @@ def main(argv: list[str] | None = None) -> int:
             settings=settings, session_factory=factory, ai=build_ai(settings), mail=build_mail(settings)
         )
         print(f"クローズした件数: {auto_close(ctx)}")
+        return 0
+    if args.command == "retention-list":
+        from app.services.retention_service import retention_candidates, retention_cutoff
+
+        now = utcnow()
+        with factory() as db:
+            rows = retention_candidates(db, now, args.limit)
+        # 件名・本文は、出さない（ID と日時だけ。個人情報を、画面・履歴に、残さない）
+        boundary = f"{retention_cutoff(now):%Y-%m-%d}"
+        print(f"保持期間の境界: {boundary}（これより前に、クローズ）。対象: {len(rows)} 件（上限 {args.limit}）")
+        for t in rows:
+            print(f"  問い合わせ #{t.id}  クローズ {t.closed_at:%Y-%m-%d}  カテゴリ {t.category}")
+        print("削除は、人の承認の後に、手順書（docs/db/保持と削除.md）に従って、行う")
         return 0
     return 2
 

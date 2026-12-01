@@ -1,0 +1,16 @@
+# データベースと添付ファイルの、バックアップ（毎日。helpdesk-backup.timer から、起動される）。
+# 設置: /etc/systemd/system/ に置く。パスと、ユーザーは、環境に合わせる。docs/db/バックアップと復元の設計.md
+[Unit]
+Description=helpdesk database backup
+After=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/opt/helpdesk
+# 暗号化する時: パスフレーズのファイル（権限 600。バックアップとは、別の場所）を、指定する
+# Environment=BACKUP_PASSPHRASE_FILE=/etc/helpdesk/backup.pass
+# 別の機器への複製: 例（SSH の鍵は、別途）
+# Environment="BACKUP_AFTER_HOOK=rsync -a \"$BACKUP_FILE\" backup@backup-host:/backups/helpdesk/"
+ExecStart=/opt/helpdesk/scripts/backup_db.sh backup /var/backups/helpdesk
+# 月 1 回: 取ったものを、復元して、検査する（復元の訓練）は、運用チェックリストに従い、手動（backup_db.sh verify）

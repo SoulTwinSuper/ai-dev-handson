@@ -12,7 +12,11 @@ services:
       DATABASE_URL: postgresql://helpdesk:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD を .env に設定してください}@db:5432/helpdesk
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY を .env に設定してください（32 文字以上）}
       ATTACHMENT_DIR: /data/attachments
+      AUTO_CREATE_TABLES: "false"  # 表は、マイグレーション（migrate サービス）が、作る・変える（決定 0038）
     ports: !reset []
+    depends_on:
+      migrate:
+        condition: service_completed_successfully  # 構造の変更が、成功してから、アプリを、起動する
     volumes:
       - attachments:/data/attachments
     healthcheck:
@@ -28,6 +32,23 @@ services:
     logging: &log-rotation
       driver: json-file
       options: {max-size: "10m", max-file: "5"}
+    image: helpdesk-app
+
+  migrate:
+    # データベースの構造を、最新にする（1 回だけ実行して、終了）。失敗すると、api は、起動しない
+    build: .
+    image: helpdesk-app
+    command: ["python", "-m", "app.migrate"]  # 既存のデータベース（導入前に作られた）も、扱う
+    environment:
+      DATABASE_URL: postgresql://helpdesk:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD を .env に設定してください}@db:5432/helpdesk
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    logging: *log-rotation
 
   web:
     ports: !reset []

@@ -326,3 +326,17 @@ def test_period_filter_uses_japan_time_dates_inclusive(env, requester, agent):
         "/api/tickets?created_from=2026-03-15&created_to=2026-03-15", headers=env.headers(agent)
     ).json()
     assert sorted(t["title"] for t in r["items"]) == ["当日 0:00", "当日 23:59"]
+
+
+def test_page_number_is_limited_to_500(env, requester, agent):
+    """決定 0041: 深いページは、読み飛ばしで、遅くなる。500 ページ（10,000 件）まで。超えると、422。"""
+    headers = env.headers(agent)
+    assert env.client.get("/api/tickets?page=500", headers=headers).status_code == 200
+    r = env.client.get("/api/tickets?page=501", headers=headers)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
+
+
+def test_audit_log_page_number_is_limited_to_500(env, admin):
+    headers = env.headers(admin)
+    assert env.client.get("/api/audit-logs?page=500", headers=headers).status_code == 200
+    assert env.client.get("/api/audit-logs?page=501", headers=headers).status_code == 422

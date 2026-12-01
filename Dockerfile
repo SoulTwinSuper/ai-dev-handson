@@ -6,6 +6,9 @@ WORKDIR /srv
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
+# データベースの構造の変更（マイグレーション。決定 0038）
+COPY alembic.ini ./
+COPY migrations ./migrations
 # 添付ファイルの置き場所。権限のない実行ユーザーが、書き込めるように、先に、所有者を変える
 # （名前つきの volume は、最初に作られる時、この、フォルダの権限を、引き継ぐ）
 RUN mkdir -p /data/attachments && chown appuser:appuser /data/attachments

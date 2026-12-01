@@ -1,0 +1,11 @@
+# 毎日 3:00 に、バックアップを取る（利用の少ない時間）。取り逃した時は、起動の後に、実行する
+[Unit]
+Description=helpdesk database backup (daily)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

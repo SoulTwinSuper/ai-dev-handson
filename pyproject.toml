@@ -9,6 +9,9 @@ select = ["E", "F", "I", "B"]
 [tool.ruff.lint.per-file-ignores]
 # 運用スクリプトは、表の出力・日本語の文言・誤りの一覧が、1 行 1 件で読めることを、優先する
 "scripts/*.py" = ["E501"]
+"migrations/versions/*.py" = ["E501"]  # SQL の文字列と、説明文は、折り返さない
+"tests/test_db_migrations.py" = ["E501"]  # SQL の文字列は、折り返さない
+"tests/test_db_operations.py" = ["E501"]  # SQL・設定値の、長い行
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI の Depends()・Query() は、引数の既定値に書くのが、標準の書き方

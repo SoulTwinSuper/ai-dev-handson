@@ -40,6 +40,7 @@ from app.transitions import (
 )
 
 PAGE_SIZE = 20
+MAX_PAGE = 500  # 10,000 件まで。深いページは、読み飛ばしで、遅くなる（決定 0041）
 JST = timezone(timedelta(hours=9))
 MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
 ATTACHMENT_SIGNATURES = {

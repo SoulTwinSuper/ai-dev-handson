@@ -41,6 +41,13 @@ git fetch --tags --quiet 2>/dev/null || true
 git checkout --quiet "$REF" || { log "NG: $REF を取得できない"; exit 2; }
 current="$(git rev-parse --short HEAD)"
 
+# ②' データベースの構造が変わる時は、反映の前に、バックアップを取る（構造の変更は、アプリだけ戻しても、戻らない）
+if [ "$previous" != "unknown" ] && ! git diff --quiet "$previous" "$current" -- migrations 2>/dev/null \
+   && "${COMPOSE[@]}" ps --status running --services 2>/dev/null | grep -qx db; then
+  log "構造の変更を、含む。反映の前に、バックアップを取る"
+  "$ROOT/scripts/backup_db.sh" backup "${BACKUP_DIR:-$ROOT/backups}" || { log "NG: バックアップに失敗。反映しない"; git checkout --quiet "$previous"; exit 2; }
+fi
+
 # ③〜⑤ 起動と確認 -------------------------------------------------------------
 up_and_check() {
   "${COMPOSE[@]}" config -q || return 1

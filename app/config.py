@@ -31,6 +31,14 @@ class Settings:
     mail_retry_delays: tuple[int, ...] = (60, 300, 900)
     attachment_dir: str = "./data/attachments"
     log_level: str = "INFO"
+    # --- データベースの接続（決定 0042）---
+    auto_create_tables: bool = True  # 開発・テスト: 起動時に、表を作る。本番は、false（表は、マイグレーションが、作る）
+    db_pool_size: int = 20
+    db_max_overflow: int = 10
+    db_pool_timeout_seconds: int = 10
+    db_statement_timeout_ms: int = 30000  # 1 つの SQL の、実行時間の上限（PostgreSQL）
+    db_lock_timeout_ms: int = 5000  # ロックの待ち時間の上限
+    db_idle_in_transaction_timeout_ms: int = 60000  # 取引を開いたまま、放置された接続を、切る
     app_version: str = APP_VERSION
 
 
@@ -72,6 +80,23 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     ttl = _int(env, "TOKEN_TTL_SECONDS", 28800, problems)
     rounds = _int(env, "BCRYPT_ROUNDS", 12, problems)
     smtp_port = _int(env, "SMTP_PORT", 25, problems)
+    auto_create = env.get("AUTO_CREATE_TABLES", "true").lower()
+    if auto_create not in ("true", "false"):
+        problems.append("AUTO_CREATE_TABLES（true か false）")
+    db = {
+        name: _int(env, var, default, problems)
+        for name, var, default in (
+            ("db_pool_size", "DB_POOL_SIZE", 20),
+            ("db_max_overflow", "DB_MAX_OVERFLOW", 10),
+            ("db_pool_timeout_seconds", "DB_POOL_TIMEOUT_SECONDS", 10),
+            ("db_statement_timeout_ms", "DB_STATEMENT_TIMEOUT_MS", 30000),
+            ("db_lock_timeout_ms", "DB_LOCK_TIMEOUT_MS", 5000),
+            ("db_idle_in_transaction_timeout_ms", "DB_IDLE_IN_TRANSACTION_TIMEOUT_MS", 60000),
+        )
+    }
+    for name, value in db.items():
+        if value < 1:
+            problems.append(f"{name.upper()}（1 以上の整数）")
     if problems:
         raise ConfigError("設定が、足りない・不正: " + "、".join(problems))
 
@@ -89,4 +114,11 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         smtp_from=env.get("SMTP_FROM", "helpdesk@example.invalid"),
         attachment_dir=env.get("ATTACHMENT_DIR", "./data/attachments"),
         log_level=env.get("LOG_LEVEL", "INFO"),
+        auto_create_tables=auto_create == "true",
+        db_pool_size=db["db_pool_size"],
+        db_max_overflow=db["db_max_overflow"],
+        db_pool_timeout_seconds=db["db_pool_timeout_seconds"],
+        db_statement_timeout_ms=db["db_statement_timeout_ms"],
+        db_lock_timeout_ms=db["db_lock_timeout_ms"],
+        db_idle_in_transaction_timeout_ms=db["db_idle_in_transaction_timeout_ms"],
     )

@@ -45,8 +45,8 @@ def create_app(
     """アプリを作る。設定が、足りなければ、ここで、失敗する（決定 0024）。"""
     settings = settings or load_settings()
     configure_logging(settings.log_level)
-    engine = make_engine(settings.database_url)
-    if create_tables:
+    engine = make_engine(settings.database_url, settings)
+    if create_tables and settings.auto_create_tables:
         Base.metadata.create_all(engine)  # 実習: 簡易。マイグレーションは、DB 編
     ctx = AppContext(
         settings=settings,

@@ -12,7 +12,7 @@ from app.context import AppContext
 from app.deps import REQUESTER_ONLY, STAFF_ONLY, current_user, get_ctx, get_db
 from app.models import Category, TicketStatus, User
 from app.services import ticket_service
-from app.services.ticket_service import is_staff
+from app.services.ticket_service import MAX_PAGE, is_staff
 
 router = APIRouter(tags=["tickets"])
 
@@ -29,7 +29,7 @@ def list_tickets(
     category: Category | None = None,
     created_from: date | None = None,
     created_to: date | None = None,
-    page: int = Query(default=1, ge=1),
+    page: int = Query(default=1, ge=1, le=MAX_PAGE),
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):

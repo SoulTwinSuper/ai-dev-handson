@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import { CATEGORY_LABEL, STATUS_LABEL } from "../labels";
-import { assigneeLabel, formatDateTime } from "../logic";
+import { MAX_PAGE, assigneeLabel, formatDateTime } from "../logic";
 import { ErrorNotice, useLoad } from "../ui";
 import type { Session } from "../App";
 
@@ -20,7 +20,8 @@ export function TicketList({ session, open }: { session: Session; open: (id: num
       created_from: applied.from, created_to: applied.to, page }),
     [applied, page],
   );
-  const lastPage = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
+  const lastPage = Math.min(pages, MAX_PAGE); // 500 ページ（10,000 件）まで（決定 0041）
 
   return (
     <>
@@ -72,7 +73,7 @@ export function TicketList({ session, open }: { session: Session; open: (id: num
         )}
         {data && (
           <p className="muted">
-            全 {data.total} 件　<button disabled={page <= 1} onClick={() => setPage(page - 1)}>前へ</button>{" "}
+            全 {data.total} 件{pages > MAX_PAGE && "（10,000 件を超えるため、絞り込んでください）"}　<button disabled={page <= 1} onClick={() => setPage(page - 1)}>前へ</button>{" "}
             {page} / {lastPage}{" "}
             <button disabled={page >= lastPage} onClick={() => setPage(page + 1)}>次へ</button>
           </p>
