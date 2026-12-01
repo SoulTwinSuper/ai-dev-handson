@@ -17,6 +17,14 @@ services:
         condition: service_healthy
     restart: always
 
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    depends_on:
+      - api
+    restart: always
+
   db:
     image: postgres:16
     environment:

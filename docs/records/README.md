@@ -60,3 +60,6 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0026](decisions/0026-password-length-and-prehash.md) | パスワードは 12〜128 文字、SHA-256 を通してから bcrypt | 2026-12-05 |
 | [0027](decisions/0027-correlation-id-in-error-response.md) | エラーの応答に、相関 ID を含める | 2026-12-05 |
 | [0028](decisions/0028-similar-ticket-ids-as-text.md) | 類似の問い合わせの ID は、回答案に、文字列で保存 | 2026-12-05 |
+| [0029](decisions/0029-assignee-ui-without-user-list.md) | 担当者の割当は「自分を担当にする」を基本とする | 2026-12-05 |
+| [0030](decisions/0030-ui-transition-options-checked-against-table.md) | 画面の状態の選択肢は、状態遷移表と、テストで照合 | 2026-12-05 |
+| [0031](decisions/0031-undecodable-body-is-validation-error.md) | 本文を読めない要求は、422 とする | 2026-12-05 |

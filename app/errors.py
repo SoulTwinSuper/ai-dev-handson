@@ -133,6 +133,8 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        if exc.status_code == 400:  # 本文を読めない（文字コード・形式）。利用者の誤り（決定 0031）
+            return _response(request, 422, "validation_error", ValidationFailed.default_message)
         mapping = {401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "not_found"}
         code = mapping.get(exc.status_code, "internal_error")
         status = 404 if exc.status_code == 405 else exc.status_code

@@ -129,6 +129,15 @@ def test_all_errors_use_the_common_format(env, requester):
                                  "validation_error", "too_many_attempts", "upstream_error", "internal_error"}
 
 
+def test_undecodable_body_is_422_validation_error_not_internal_error(env, requester):
+    """文字コードが壊れた本文（例: UTF-8 でない）は、利用者の誤り。内部のエラーにしない（決定 0031）。"""
+    headers = {**env.headers(requester), "Content-Type": "application/json"}
+    r = env.client.post("/api/tickets", content="{\"title\": \"件名\"}".encode("cp932"), headers=headers)
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "validation_error"
+    assert "Traceback" not in r.text
+
+
 def test_validation_errors_list_the_fields(env, requester):
     r = env.client.post("/api/tickets", json={"title": "", "body": "b", "category": "device"},
                         headers=env.headers(requester))
