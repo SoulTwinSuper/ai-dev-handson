@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# 確認環境・本番への、反映（デプロイ）。決まった手順を、1 つのコマンドにする（手順の抜け・順序の誤りを、防ぐ）。
+#
+# 使い方: scripts/deploy.sh <git の参照（タグ・ブランチ）>
+# 手順:  ① 事前の確認（.env の権限・必須の設定・ディスク）→ ② 参照を、取得 → ③ ビルドして起動
+#        → ④ 全サービスが、healthy になるのを、待つ → ⑤ 動作の確認（scripts/smoke.sh）
+#        → 失敗したら、前の参照に、自動で、戻す（ロールバック）→ ⑥ 履歴に、記録
+# 環境変数: COMPOSE_PROJECT_NAME（複数の環境を同じ機器に置く時）、DEPLOY_WAIT_SECONDS（既定 180）、
+#           SMOKE_URL（既定 https://127.0.0.1）、HTTPS_PORT・HTTP_PORT（edge の公開ポート）
+set -uo pipefail
+
+REF="${1:?使い方: scripts/deploy.sh <git の参照（タグ・ブランチ）>}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+WAIT="${DEPLOY_WAIT_SECONDS:-180}"
+# 本番向けの設定は、必ず、2 つを重ねる（片方だけで起動すると、本番の設定が効かない）
+COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.production.yml)
+HISTORY="$ROOT/deploy/DEPLOY_HISTORY.log"
+log() { echo "[$(date '+%F %T')] $*"; }
+record() { mkdir -p "$(dirname "$HISTORY")"; echo "$(date '+%F %T') | $1 | $2 -> $3 | $4" >> "$HISTORY"; }
+
+previous="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+
+# ① 事前の確認 -------------------------------------------------------------
+[ -f .env ] || { log "NG: .env がない（.env.example を、コピーして、値を設定する）"; exit 2; }
+perm="$(stat -c '%a' .env 2>/dev/null || stat -f '%Lp' .env)"
+[ "$perm" = "600" ] || { log "NG: .env の権限が $perm（600 にする: chmod 600 .env）"; exit 2; }
+for key in POSTGRES_PASSWORD SECRET_KEY; do
+  grep -q "^${key}=." .env || { log "NG: .env に ${key} がない"; exit 2; }
+done
+if grep -q '^POSTGRES_PASSWORD=change-me' .env; then log "NG: POSTGRES_PASSWORD が、既定値のまま"; exit 2; fi
+[ -f deploy/certs/fullchain.pem ] && [ -f deploy/certs/privkey.pem ] || { log "NG: 証明書がない（scripts/gen_selfsigned_cert.sh）"; exit 2; }
+"$ROOT/scripts/disk_check.sh" 85 || { log "NG: ディスクの空きが、少ない（掃除してから）"; exit 2; }
+
+# ② 参照の取得 ---------------------------------------------------------------
+log "前の状態: $previous。取得する参照: $REF"
+git fetch --tags --quiet 2>/dev/null || true
+git checkout --quiet "$REF" || { log "NG: $REF を取得できない"; exit 2; }
+current="$(git rev-parse --short HEAD)"
+
+# ③〜⑤ 起動と確認 -------------------------------------------------------------
+up_and_check() {
+  "${COMPOSE[@]}" config -q || return 1
+  "${COMPOSE[@]}" up --build -d || return 1
+  local waited=0
+  while [ "$waited" -lt "$WAIT" ]; do
+    local unhealthy
+    unhealthy="$("${COMPOSE[@]}" ps --format '{{.Name}} {{.Health}} {{.State}}' | grep -v ' healthy running$' | grep -v '^$' || true)"
+    [ -z "$unhealthy" ] && break
+    sleep 5; waited=$((waited + 5))
+  done
+  [ "$waited" -lt "$WAIT" ] || { log "NG: ${WAIT} 秒以内に、全サービスが healthy にならない"; "${COMPOSE[@]}" ps; return 1; }
+  "$ROOT/scripts/smoke.sh"
+}
+
+if up_and_check; then
+  record ok "$previous" "$current" "$REF"
+  log "OK: $REF（$current）を、反映した"
+  exit 0
+fi
+
+# ロールバック ---------------------------------------------------------------
+log "失敗。前の状態（$previous）に、戻す"
+record failed "$previous" "$current" "$REF"
+if [ "$previous" != "unknown" ] && git checkout --quiet "$previous" && up_and_check; then
+  record rolled-back "$current" "$previous" "$REF の失敗により"
+  log "戻した: $previous。$REF の失敗の原因を、調べる（${COMPOSE[*]} logs）"
+  exit 1
+fi
+record rollback-failed "$current" "$previous" "手動の対応が必要"
+log "NG: 戻すのにも、失敗した。手動で対応する"
+exit 3
