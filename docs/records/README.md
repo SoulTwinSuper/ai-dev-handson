@@ -58,3 +58,5 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0024](decisions/0024-required-settings-fail-fast.md) | 必須の設定がない時は、起動に失敗する | 2026-12-05 |
 | [0025](decisions/0025-dates-are-japan-time-in-queries.md) | 期間（日付）は、日本時間の日付として解釈 | 2026-12-05 |
 | [0026](decisions/0026-password-length-and-prehash.md) | パスワードは 12〜128 文字、SHA-256 を通してから bcrypt | 2026-12-05 |
+| [0027](decisions/0027-correlation-id-in-error-response.md) | エラーの応答に、相関 ID を含める | 2026-12-05 |
+| [0028](decisions/0028-similar-ticket-ids-as-text.md) | 類似の問い合わせの ID は、回答案に、文字列で保存 | 2026-12-05 |

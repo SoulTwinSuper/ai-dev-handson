@@ -1,9 +1,14 @@
 [tool.ruff]
-line-length = 100
+# 日本語（全角）は、幅 2 として数えられるため、120 にする
+line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI の Depends()・Query() は、引数の既定値に書くのが、標準の書き方
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File", "fastapi.UploadFile"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -6,6 +6,10 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql://helpdesk:${POSTGRES_PASSWORD:-change-me}@db:5432/helpdesk
+      # 必須。設定がない・短い時は、起動に失敗する（決定 0024）。.env に、書く
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY を .env に設定してください（32 文字以上）}
+      AI_MODE: ${AI_MODE:-mock}
+      MAIL_MODE: ${MAIL_MODE:-log}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:

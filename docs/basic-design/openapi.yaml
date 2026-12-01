@@ -537,7 +537,7 @@ components:
       properties:
         error:
           type: object
-          required: [code, message]
+          required: [code, message, correlation_id]
           properties:
             code:
               type: string
@@ -545,6 +545,9 @@ components:
             message:
               type: string
               description: 利用者に見せてよい文
+            correlation_id:
+              type: string
+              description: 相関 ID（利用者の報告と、ログを結ぶ。ヘッダー X-Correlation-ID と同じ値。決定 0027）
             details:
               type: array
               items:

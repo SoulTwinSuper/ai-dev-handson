@@ -49,6 +49,7 @@ erDiagram
         string final_text
         int approved_by FK
         datetime approved_at
+        string similar_ticket_ids
         datetime created_at
     }
     attachments {
@@ -133,6 +134,7 @@ erDiagram
 | `final_text` | 文字列（〜2,000）| — | **承認時の、最終文**。承認前は、空 |
 | `approved_by` | 整数 | — | 外部キー（users）。**承認前は、空**（I3）|
 | `approved_at` | 日時 | — | 承認の日時 |
+| `similar_ticket_ids` | 文字列 | ○ | **根拠にした、類似の問い合わせの ID**（最大 3 件。カンマ区切り。**既定は、空**）（決定 0028）|
 | `created_at` | 日時 | ○ | |
 
 ### attachments
