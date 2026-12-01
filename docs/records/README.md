@@ -37,3 +37,8 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0003](decisions/0003-priority-moscow.md) | 要件の優先度は、Must／Should／Could の 3 段階 | 2026-12-01 |
 | [0004](decisions/0004-ai-reply-needs-human-approval.md) | AI の回答案は、人の承認なしに、返信しない | 2026-12-01 |
 | [0005](decisions/0005-retention-three-years.md) | 問い合わせの保持期間は、クローズから 3 年 | 2026-12-01 |
+| [0006](decisions/0006-tech-stack.md) | 技術は、Python（FastAPI）・PostgreSQL・React・Docker | 2026-12-02 |
+| [0007](decisions/0007-separate-frontend-and-api.md) | 画面と API を、分ける | 2026-12-02 |
+| [0008](decisions/0008-fulltext-search-in-database.md) | 全文検索は、データベースの機能で行う | 2026-12-02 |
+| [0009](decisions/0009-ai-behind-adapter.md) | AI の連携は、アダプタの裏に置く | 2026-12-02 |
+| [0010](decisions/0010-monolith-first.md) | 単一のアプリ（モノリス）で、始める | 2026-12-02 |
