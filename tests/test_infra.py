@@ -1,4 +1,4 @@
-"""インフラの設定の検査（NFR-SEC-002・NFR-SEC-003・NFR-OPS-003・NFR-AVL-001・NFR-MNT-001）。
+"""インフラの設定の検査（NFR-SEC-002・NFR-SEC-003・NFR-OPS-002・NFR-OPS-003・NFR-AVL-001・NFR-MNT-001・NFR-DATA-001）。
 
 構成ファイル（Compose・nginx・スクリプト）は、動かさなくても、「してはいけないこと」を、機械で、検査できる。
 実際に起動しての確認は、確認環境で行う（docs/infra/確認環境での確認結果.md）。

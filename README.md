@@ -4,7 +4,7 @@ Zenn 本シリーズ「AIを使用したシステム開発の技法」で、**�
 
 > **このリポジトリについて:** Zenn 本シリーズ「AIを使用したシステム開発の技法」の**実習用の見本**です（第 1 巻『概念』: https://zenn.dev/link/books/ai-dev-gijutsu-concept ）。**このリポジトリへの Issue・プルリクエストは、受け付けていません。** ご意見・ご質問は、Zenn の本のコメント欄へお願いします。コードは MIT ライセンスで、自由に使えます（フォークは自由です）。
 
-> **状態: v0.8（テスト編）。** 動く実習システム（16 の操作・React 6 画面）に、**テストの仕組み**が加わりました。**単体・API／契約／結合（実際の HTTP・SMTP）／受け入れシナリオ／評価（個人情報のマスク）／ブラウザの操作確認（E2E）／性能／ミューテーション検査（わざと誤りを入れる）**。テストの方針・仕様書（自動生成）・結果は、`docs/test/`。見つかった穴は、`docs/records/decisions/`（0032・0033）に、記録しています。
+> **状態: v0.9（インフラ構築編）。** 動く実習システムに、**確認環境・本番向けの構成**が加わりました。**公開は、入口（edge・nginx）だけ**、HTTPS（TLS）、全サービスの再起動・死活確認・ログの上限、**反映のスクリプト（失敗したら、自動で、前の状態に戻す）**、動作の確認、外形監視、バックアップと復元、ディスクの確認。**実際の確認環境に反映して確かめた結果**は、`docs/infra/確認環境での確認結果.md`。見つかった問題は、`docs/records/issues/`（008〜015）に、記録しています。
 
 ## 動かす
 
@@ -34,6 +34,11 @@ cd frontend && npm run build && cd ..
 E2E=1 pytest -q -m e2e                         # ブラウザの操作確認（playwright install chromium が必要）
 PERF=1 pytest -q -m perf                       # 性能（10,000 件・同時 30 人）
 python scripts/mutation_check.py               # わざと誤りを入れて、テストが落ちるか確かめる
+
+# 確認環境・本番（Docker が必要）
+cp .env.example .env && chmod 600 .env           # POSTGRES_PASSWORD・SECRET_KEY を、ランダムな値に
+scripts/gen_selfsigned_cert.sh localhost         # 確認環境用の証明書（本番は、正式な証明書）
+scripts/deploy.sh v09-infra                      # 反映（失敗したら、自動で、前の状態に戻る）。smoke.sh で動作の確認
 ```
 
 `AI_MODE` の既定は `mock`（**API キーなしで動く。費用は、かからない**）、`MAIL_MODE` の既定は `log`（メールを、送らず、ログに出す）です。
@@ -45,6 +50,8 @@ python scripts/mutation_check.py               # わざと誤りを入れて、�
 | `app/` | アプリケーション（FastAPI。routers／services／adapters／models）|
 | `frontend/` | **画面**（React＋TypeScript＋Vite）|
 | `tests/` | テスト（pytest。契約・競合・結合・受け入れ・評価・E2E・性能・追跡表／テスト仕様書の検査）|
+| `docker-compose.production.yml`・`deploy/` | **確認環境・本番向けの構成**（開発用に重ねる）・入口（nginx）の設定・証明書の置き場所 |
+| `docs/infra/` | **インフラ構成・デプロイ手順書・障害対応の初動・運用チェックリスト・確認環境での確認結果** |
 | `docs/test/` | **テスト方針・テスト仕様書（自動生成）・動作確認書・性能試験結果・評価結果・ミューテーション結果・カバレッジ** |
 | `docs/` | 巻ごとの成果物（要件、設計、手順書）。巻が進むと増える。**`docs/records/`** は、記録（実装問題、決定、日誌）|
 | `CLAUDE.md` | **AI への規則（指示ファイル）** |
@@ -73,7 +80,7 @@ python scripts/mutation_check.py               # わざと誤りを入れて、�
 | `v06-detail-design` | 6. 詳細設計編 | シーケンス図、状態遷移、エラー設計 |
 | `v07-coding` | 7. コーディング編 | **実装**（16 の操作、画面、契約テスト、競合テスト）。**設計の穴の記録**|
 | `v08-test` | 8. テスト編 | **テスト方針・仕様書・結果**（`docs/test/`）、結合・受け入れ・評価・E2E・性能・ミューテーション検査 |
-| `v09-infra` | 9. インフラ構築編 | 確認環境・本番の構成、nginx、HTTPS、外形監視 |
+| `v09-infra` | 9. インフラ構築編 | **確認環境・本番の構成**（`docker-compose.production.yml`・nginx・HTTPS）、**反映・巻き戻し・動作の確認・外形監視・バックアップ**（`scripts/`）、`docs/infra/` |
 | `v10-db` | 10. DB 編 | 物理設計、マイグレーション、バックアップ・復元 |
 | `v11-security` | 11. セキュリティ編 | 脅威モデル、対策、チェックリスト |
 | `v12-ops` | 運用・保守編（予定）| 監視、障害対応、更新計画 |

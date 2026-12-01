@@ -28,16 +28,16 @@
 | REQ-AUD-002 | 監査ログの閲覧 | Should | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: listAuditLogs（app/routers/admin.py）／コード: app/services/report_service.py | tests/test_admin.py、test_e2e_browser.py |
 | REQ-RPT-001 | 件数の集計 | Could | 基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: getTicketCounts（app/routers/admin.py）／コード: app/services/report_service.py | tests/test_admin.py、test_e2e_browser.py |
 | REQ-ADM-001 | ロールの変更と無効化 | Must | 概念: ドメインモデル／基本: openapi、エラー設計、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: listUsers、updateUser（app/routers/admin.py）／コード: app/deps.py | tests/test_admin.py、test_e2e_browser.py |
-| NFR-PERF-001 | 一覧・検索の応答時間 | Must | 概念: アーキテクチャ方針／基本: 論理ER | 測定済み: scripts/perf_check.py（結果: docs/test/性能試験結果.md。開発機で合格。確認環境は、インフラ構築編） | tests/test_performance.py |
-| NFR-PERF-002 | 同時利用 | Should | 概念: アーキテクチャ方針 | 測定済み: scripts/perf_check.py（PostgreSQL で合格。SQLite は不合格＝DB の選択。確認環境は、インフラ構築編） | tests/test_performance.py |
-| NFR-AVL-001 | 稼働 | Should | 概念: アーキテクチャ方針 | restart: always（docker-compose.yml） | 未対応（運用・保守編） |
+| NFR-PERF-001 | 一覧・検索の応答時間 | Must | 概念: アーキテクチャ方針／基本: 論理ER | 測定済み: scripts/perf_check.py（開発機・確認環境で合格。docs/test/性能試験結果.md、docs/infra/確認環境での確認結果.md） | tests/test_performance.py |
+| NFR-PERF-002 | 同時利用 | Should | 概念: アーキテクチャ方針 | 測定済み: scripts/perf_check.py（PostgreSQL で合格＝開発機・確認環境。SQLite は不合格＝DB の選択） | tests/test_performance.py |
+| NFR-AVL-001 | 稼働 | Should | 概念: アーキテクチャ方針 | docker-compose.production.yml（restart: always・healthcheck）、.github/workflows/uptime.yml（外形監視） | tests/test_infra.py |
 | NFR-USE-001 | 使いやすさ | Should | | frontend/（画面）。人による確認の様式: docs/test/動作確認書.md | 未実施（様式を用意。確認環境ができた後に、初めての利用者 5 人で実施） |
 | NFR-SEC-001 | パスワードの保護 | Must | 概念: アーキテクチャ方針／基本: 論理ER／詳細: ログ設計 | コード: app/security.py | tests/test_auth.py |
-| NFR-SEC-002 | 通信の暗号化 | Must | 概念: アーキテクチャ方針 | 未対応（インフラ構築編: TLS） | 未対応（インフラ構築編） |
-| NFR-SEC-003 | 設定と認証情報の外出し | Must | 概念: アーキテクチャ方針／詳細: 設定とシークレット、連携仕様書 | コード: app/config.py | tests/test_config.py |
+| NFR-SEC-002 | 通信の暗号化 | Must | 概念: アーキテクチャ方針 | deploy/nginx/edge.conf（TLS 1.2 以上・HTTPS へ転送・ヘッダ）、docker-compose.production.yml（公開は edge だけ） | tests/test_infra.py |
+| NFR-SEC-003 | 設定と認証情報の外出し | Must | 概念: アーキテクチャ方針／詳細: 設定とシークレット、連携仕様書 | コード: app/config.py | tests/test_config.py、test_infra.py |
 | NFR-OPS-001 | ログ | Should | 概念: アーキテクチャ方針／基本: エラー設計／詳細: ログ設計 | コード: app/logging_setup.py | tests/test_logging_and_errors.py |
-| NFR-OPS-002 | バックアップと復元 | Must | 概念: アーキテクチャ方針 | 未対応（運用・保守編） | 未対応（運用・保守編: 復元の訓練） |
-| NFR-OPS-003 | 外形監視 | Should | 概念: アーキテクチャ方針／基本: openapi、権限表／詳細: 処理詳細 | GET /health（app/main.py） | tests/test_health.py |
-| NFR-MNT-001 | 変更の安全 | Must | 概念: アーキテクチャ方針 | .github/workflows/ci.yml、main のブランチ保護 | CI 自体（全ジョブの成功が、マージの条件） |
-| NFR-DATA-001 | データの保持 | Should | 概念: ドメインモデル／基本: 論理ER／詳細: ログ設計 | 未対応（運用・保守編: 保持期間） | 未対応（運用・保守編） |
+| NFR-OPS-002 | バックアップと復元 | Must | 概念: アーキテクチャ方針 | scripts/backup_db.sh（最小の手順。確認環境で、復元の訓練を実施） | 確認環境で、バックアップと復元の訓練を実施（docs/infra/確認環境での確認結果.md）。設計・自動化・保持は、DB 編 |
+| NFR-OPS-003 | 外形監視 | Should | 概念: アーキテクチャ方針／基本: openapi、権限表／詳細: 処理詳細 | GET /health（app/main.py） | tests/test_health.py、test_infra.py |
+| NFR-MNT-001 | 変更の安全 | Must | 概念: アーキテクチャ方針 | scripts/deploy.sh（事前確認・健全性の待ち・動作の確認・自動の巻き戻し・履歴）、.github/workflows/ci.yml | tests/test_infra.py |
+| NFR-DATA-001 | データの保持 | Should | 概念: ドメインモデル／基本: 論理ER／詳細: ログ設計 | 名前つきの volume（db_data・attachments）。コンテナを作り直しても、残る（確認環境で確認） | 確認環境で確認（docs/infra/確認環境での確認結果.md）。保持期間の運用は、運用・保守編 |
 | REQ-ADM-002 | 最初の管理者の作成 | Must | 概念: ドメインモデル／基本: 機能一覧 | コード: app/cli.py | tests/test_admin.py |
