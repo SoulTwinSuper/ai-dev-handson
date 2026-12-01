@@ -81,8 +81,17 @@ def seed(env: dict[str, str], tickets: int, users: int) -> None:
     engine.dispose()  # ファイルを、手放す（Windows では、使用中のファイルを、消せない）
 
 
+# 実際に起動した構成（確認環境）を測る時の、設定。ログインは、入口（edge）の、ログイン試行の制限に、かからないよう、
+# API へ、直接、行ってよい（--login-url）。自己署名の証明書の時は、--insecure
+TARGET = {"login_url": "", "verify": True}
+
+
 def login(client: httpx.Client, email: str) -> dict[str, str]:
-    r = client.post("/api/auth/login", json={"email": email, "password": PASSWORD})
+    if TARGET["login_url"]:
+        r = httpx.post(f"{TARGET['login_url']}/api/auth/login", json={"email": email, "password": PASSWORD},
+                       timeout=30, verify=TARGET["verify"])
+    else:
+        r = client.post("/api/auth/login", json={"email": email, "password": PASSWORD})
     r.raise_for_status()
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
@@ -95,7 +104,7 @@ def timed(client: httpx.Client, method: str, path: str, **kwargs) -> tuple[float
 
 def measure_response_time(base: str, repeat: int) -> list[tuple[str, float, float]]:
     results = []
-    with httpx.Client(base_url=base, timeout=30) as client:
+    with httpx.Client(base_url=base, timeout=30, verify=TARGET["verify"]) as client:
         staff = login(client, "agent@example.com")
         user = login(client, "user0@example.com")
         cases = [
@@ -143,7 +152,7 @@ def measure_concurrency(base: str, users: int, loops: int) -> tuple[int, int, fl
         return response
 
     def worker(i: int) -> None:
-        with httpx.Client(base_url=base, timeout=30) as client:
+        with httpx.Client(base_url=base, timeout=30, verify=TARGET["verify"]) as client:
             headers = login(client, f"user{i}@example.com")
             barrier.wait()
             for _ in range(loops):
@@ -173,7 +182,11 @@ def main() -> int:
     parser.add_argument("--repeat", type=int, default=10)
     parser.add_argument("--users", type=int, default=30)
     parser.add_argument("--loops", type=int, default=5)
+    parser.add_argument("--base-url", default="", help="起動済みの構成（確認環境）を測る。例: https://edge:8443")
+    parser.add_argument("--login-url", default="", help="ログインの要求の宛先（既定: --base-url と同じ）。例: http://api:8000")
+    parser.add_argument("--insecure", action="store_true", help="自己署名の証明書を、受け入れる（確認環境）")
     args = parser.parse_args()
+    TARGET["login_url"], TARGET["verify"] = args.login_url, not args.insecure
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         url = args.database_url or f"sqlite:///{Path(tmp) / 'perf.db'}"
@@ -191,27 +204,33 @@ def main() -> int:
         started = time.perf_counter()
         seed(env, args.tickets, args.users)
         print(f"データ投入: {args.tickets} 件、{time.perf_counter() - started:.1f} 秒", file=sys.stderr)
-        port = free_port()
-        api = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "app.main:create_app", "--factory", "--port", str(port),
-             "--log-level", "warning"], cwd=ROOT, env={**os.environ, **env},
-            stdout=open(os.environ["PERF_SERVER_LOG"], "w") if os.environ.get("PERF_SERVER_LOG") else subprocess.DEVNULL,
-            stderr=subprocess.STDOUT if os.environ.get("PERF_SERVER_LOG") else subprocess.DEVNULL)
-        base = f"http://127.0.0.1:{port}"
+        api = None
+        if args.base_url:
+            base = args.base_url
+        else:
+            port = free_port()
+            api = subprocess.Popen(
+                [sys.executable, "-m", "uvicorn", "app.main:create_app", "--factory", "--port", str(port),
+                 "--log-level", "warning"], cwd=ROOT, env={**os.environ, **env},
+                stdout=open(os.environ["PERF_SERVER_LOG"], "w") if os.environ.get("PERF_SERVER_LOG") else subprocess.DEVNULL,
+                stderr=subprocess.STDOUT if os.environ.get("PERF_SERVER_LOG") else subprocess.DEVNULL)
+            base = f"http://127.0.0.1:{port}"
         try:
             for _ in range(100):
                 try:
-                    if httpx.get(f"{base}/health", timeout=1).status_code == 200:
+                    if httpx.get(f"{base}/health", timeout=1, verify=not args.insecure).status_code == 200:
                         break
                 except httpx.HTTPError:
                     time.sleep(0.3)
             response_times = measure_response_time(base, args.repeat)
             total, errors, seconds, breakdown = measure_concurrency(base, args.users, args.loops)
         finally:
-            api.terminate()
-            api.wait(10)
+            if api is not None:
+                api.terminate()
+                api.wait(10)
 
     db_kind = "PostgreSQL" if url.startswith("postgres") else "SQLite（ファイル）"
+    print(f"測定の対象: {args.base_url or '手元で起動した API（uvicorn）'}")
     print(f"環境: {platform.platform()} / Python {platform.python_version()} / CPU {os.cpu_count()} 論理コア / DB {db_kind}")
     print(f"データ: 問い合わせ {args.tickets} 件、利用者 {args.users + 1} 人\n")
     print("| 項目（NFR-PERF-001）| 中央値 | 95 パーセンタイル | 基準（1 秒）|\n|---|---|---|---|")

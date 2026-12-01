@@ -36,6 +36,7 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [010](issues/010-deploy-script-rewrote-itself.md) | 反映の途中で、スクリプト自身が、書き換わる | 2026-12-05 |
 | [011](issues/011-attachment-directory-not-writable-in-container.md) | コンテナの中で、添付ファイルを、保存できない | 2026-12-05 |
 | [012](issues/012-smoke-test-false-positive-from-neighbor-system.md) | 動作の確認が、同居の別システムの、ポートで、誤って失敗した | 2026-12-05 |
+| [013](issues/013-nginx-kept-the-old-ip-after-recreate.md) | 接続先を作り直すと、nginx が古い IP を覚え続け、502 になった | 2026-12-05 |
 
 ### 決定の記録（`decisions/`）
 
