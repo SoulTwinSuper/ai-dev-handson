@@ -60,8 +60,13 @@ if up_and_check; then
 fi
 
 # ロールバック ---------------------------------------------------------------
-log "失敗。前の状態（$previous）に、戻す"
 record failed "$previous" "$current" "$REF"
+if [ "$previous" = "$current" ] || [ "$previous" = "unknown" ]; then
+  # 初回の反映（戻す先がない）。同じものを、作り直しても、同じ結果になる
+  log "失敗。戻す先がない（前の状態 = 反映しようとしたもの）。原因を、調べる（${COMPOSE[*]} logs）"
+  exit 1
+fi
+log "失敗。前の状態（$previous）に、戻す"
 if [ "$previous" != "unknown" ] && git checkout --quiet "$previous" && up_and_check; then
   record rolled-back "$current" "$previous" "$REF の失敗により"
   log "戻した: $previous。$REF の失敗の原因を、調べる（${COMPOSE[*]} logs）"

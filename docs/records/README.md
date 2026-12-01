@@ -69,3 +69,7 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0031](decisions/0031-undecodable-body-is-validation-error.md) | 本文を読めない要求は、422 とする | 2026-12-05 |
 | [0032](decisions/0032-pii-masking-formats-and-scope.md) | 個人情報のマスクの書き方の範囲と、対象外 | 2026-12-05 |
 | [0033](decisions/0033-role-checks-in-two-layers.md) | ロールの確認は、入口と業務の処理の、2 つの層で行う | 2026-12-05 |
+| [0034](decisions/0034-edge-nginx-is-the-only-public-entrance.md) | 外部に公開するのは、入口（edge。nginx）だけ | 2026-12-05 |
+| [0035](decisions/0035-deploy-by-script-with-rollback.md) | 反映は、スクリプトで行い、失敗したら、自動で、戻す | 2026-12-05 |
+| [0036](decisions/0036-self-signed-certificate-for-the-staging.md) | TLS の証明書は、確認環境＝自己署名、本番＝正式 | 2026-12-05 |
+| [0037](decisions/0037-external-monitor-by-scheduled-workflow.md) | 外形監視は、GitHub Actions の定期実行で行う | 2026-12-05 |

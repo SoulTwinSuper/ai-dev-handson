@@ -16,6 +16,8 @@ fi
 openssl req -x509 -newkey rsa:2048 -nodes -days 90 \
   -subj "/CN=${CN}" -addext "subjectAltName=DNS:${CN},IP:127.0.0.1" \
   -keyout "$DIR/privkey.pem" -out "$DIR/fullchain.pem" 2>/dev/null
-chmod 600 "$DIR/privkey.pem"   # 秘密鍵は、所有者だけ。コンテナへは、compose の secrets で、渡す
-chmod 644 "$DIR/fullchain.pem"
+# Compose（Swarm でない）の secrets は、ホストのファイルを、そのまま、マウントする。コンテナ内の、権限のない
+# 実行ユーザー（nginx）が、読めるよう、鍵のファイルは、644。**ホスト側は、フォルダを 700 にして、他の利用者を、入れない**
+chmod 700 "$DIR"
+chmod 644 "$DIR/fullchain.pem" "$DIR/privkey.pem"
 echo "作成した: $DIR/fullchain.pem、$DIR/privkey.pem（有効 90 日。期限の確認: scripts/smoke.sh）"

@@ -85,3 +85,28 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: pytest -q -m postgres
+
+  production-stack:
+    # 本番向けの構成（2 つの compose を重ねる）を、実際に起動し、動作を確認する（scripts/smoke.sh）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 設定の検査（nginx の構文・compose の展開）
+        run: |
+          scripts/gen_selfsigned_cert.sh localhost
+          echo "POSTGRES_PASSWORD=ci-$(openssl rand -hex 8)" >> .env
+          echo "SECRET_KEY=$(openssl rand -hex 32)" >> .env
+          docker compose -f docker-compose.yml -f docker-compose.production.yml config -q
+          docker run --rm --add-host web:127.0.0.1 \
+            -v "$PWD/deploy/nginx/edge.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$PWD/deploy/nginx/proxy_params.inc:/etc/nginx/conf.d/proxy_params.inc:ro" \
+            -v "$PWD/deploy/certs/fullchain.pem:/run/secrets/tls_fullchain:ro" \
+            -v "$PWD/deploy/certs/privkey.pem:/run/secrets/tls_privkey:ro" \
+            nginxinc/nginx-unprivileged:1.27-alpine nginx -t
+      - name: 起動して、全サービスが healthy になるのを待つ
+        run: docker compose -f docker-compose.yml -f docker-compose.production.yml up --build -d --wait --wait-timeout 240
+      - name: 動作の確認（HTTPS・転送・ヘッダ・内部のポートが閉じている）
+        run: scripts/smoke.sh
+      - name: 失敗した時の、ログ
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.production.yml logs --tail 80
