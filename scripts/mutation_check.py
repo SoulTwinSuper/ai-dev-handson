@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 COPY = ("app", "tests", "docs", "scripts", ".github", ".claude", "pyproject.toml", "requirements.txt", ".env.example",
-        "CLAUDE.md", "README.md", "docker-compose.yml", ".gitignore", ".gitattributes", "LICENSE", "Dockerfile")
+        "CLAUDE.md", "README.md", "docker-compose.yml", "docker-compose.production.yml", "alembic.ini", "migrations", "deploy", ".gitignore", ".gitattributes", "LICENSE", "Dockerfile")
 
 
 @dataclass(frozen=True)
