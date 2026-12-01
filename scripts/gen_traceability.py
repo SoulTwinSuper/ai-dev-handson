@@ -13,7 +13,8 @@ HEAD = "| 要件 ID | 要件名 | 優先度 | 設計 | 実装 | テスト |\n|--
 
 def parse(text: str):
     items = []
-    for m in re.finditer(r"^#### ((?:REQ|NFR)-[A-Z]+-\d{3}) (.+?)\n(.*?)(?=^#### |^## |\Z)", text, re.S | re.M):
+    pattern = r"^#### ((?:REQ|NFR)-[A-Z]+-\d{3}) (.+?)\n(.*?)(?=^#### |^## |\Z)"
+    for m in re.finditer(pattern, text, re.S | re.M):
         pri = re.search(r"^- 優先度: (\w+)", m.group(3), re.M)
         items.append((m.group(1), m.group(2).strip(), pri.group(1) if pri else "?"))
     return items
@@ -26,7 +27,8 @@ def main() -> None:
     rows = [f"| {i} | {n} | {p} | | | |" for i, n, p in items if i not in known]
     if not old:
         old = "# 追跡表（要件 → 設計 → 実装 → テスト）\n\n後の巻で、列が埋まる。\n\n" + HEAD
-    DST.write_text(old.rstrip("\n") + ("\n" + "\n".join(rows) if rows else "") + "\n", encoding="utf-8")
+    body = old.rstrip("\n") + ("\n" + "\n".join(rows) if rows else "") + "\n"
+    DST.write_text(body, encoding="utf-8")
     print(f"要件 {len(items)} 件、追加 {len(rows)} 件")
 
 
