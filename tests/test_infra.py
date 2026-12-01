@@ -136,9 +136,11 @@ def test_the_external_monitor_exists_and_checks_health():
 def test_nginx_resolves_upstream_names_on_every_request():
     """接続先のコンテナを、作り直すと、IP が変わる。名前を、起動時に、固定すると、502 になる（#013）。"""
     for path in ("deploy/nginx/edge.conf", "frontend/nginx.conf"):
-        conf = (ROOT / path).read_text(encoding="utf-8")
+        lines = (ROOT / path).read_text(encoding="utf-8").splitlines()
+        conf = chr(10).join(line for line in lines if not line.strip().startswith("#"))  # コメントは、除く
         assert "resolver 127.0.0.11" in conf, f"{path}: Docker の名前解決の指定がない"
-        assert not re.search(r"proxy_pass\s+http://(api|web):", conf), f"{path}: 接続先が、固定の名前（起動時に、IP を覚える）"
+        fixed = re.search(r"proxy_pass\s+http://(api|web):", conf)
+        assert not fixed, f"{path}: 接続先が、固定の名前（起動時に、IP を覚える）"
         assert re.search(r"proxy_pass\s+\$\w+;", conf)
 
 
