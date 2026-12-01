@@ -9,6 +9,9 @@
 #           SMOKE_URL（既定 https://127.0.0.1）、HTTPS_PORT・HTTP_PORT（edge の公開ポート）
 set -uo pipefail
 
+# 全体を、関数に、包む。この手順は、途中で、git checkout で、自分自身（このファイル）を、書き換える。
+# 関数は、最後まで、読み込まれてから、実行されるので、実行中に、ファイルが変わっても、影響しない。
+main() {
 REF="${1:?使い方: scripts/deploy.sh <git の参照（タグ・ブランチ）>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -75,3 +78,7 @@ fi
 record rollback-failed "$current" "$previous" "手動の対応が必要"
 log "NG: 戻すのにも、失敗した。手動で対応する"
 exit 3
+}
+
+main "$@"
+exit $?
