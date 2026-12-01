@@ -34,3 +34,6 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 |---|---|---|
 | [0001](decisions/0001-license-and-publication.md) | MIT ライセンスで、公開リポジトリにする | 2026-11-29 |
 | [0002](decisions/0002-bind-ports-to-loopback.md) | コンテナのポートは、127.0.0.1 だけに公開する | 2026-11-29 |
+| [0003](decisions/0003-priority-moscow.md) | 要件の優先度は、Must／Should／Could の 3 段階 | 2026-12-01 |
+| [0004](decisions/0004-ai-reply-needs-human-approval.md) | AI の回答案は、人の承認なしに、返信しない | 2026-12-01 |
+| [0005](decisions/0005-retention-three-years.md) | 問い合わせの保持期間は、クローズから 3 年 | 2026-12-01 |

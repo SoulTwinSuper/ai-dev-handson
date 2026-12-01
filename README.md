@@ -4,7 +4,7 @@ Zenn 本シリーズ「AIを使用したシステム開発の技法」で、**�
 
 > **このリポジトリについて:** Zenn 本シリーズ「AIを使用したシステム開発の技法」の**実習用の見本**です（第 1 巻『概念』: https://zenn.dev/link/books/ai-dev-gijutsu-concept ）。**このリポジトリへの Issue・プルリクエストは、受け付けていません。** ご意見・ご質問は、Zenn の本のコメント欄へお願いします。コードは MIT ライセンスで、自由に使えます（フォークは自由です）。
 
-> **状態: v0.2（基礎編）。** 動くのは `/health` だけです。土台（指示ファイル、記録、PR と CI の運用、権限の設定）が入りました。巻が進むごとに、機能と文書が積み上がります。
+> **状態: v0.3（要件定義編）。** 動くのは `/health` だけです。土台（指示ファイル、記録、PR と CI の運用、権限の設定）と、**要件定義書（36 件の要件と受入基準）**が入りました。巻が進むごとに、機能と文書が積み上がります。
 
 ## 動かす
 
@@ -37,6 +37,8 @@ uvicorn app.main:app --reload
 | `.claude/settings.json` | **AI ツールの権限**（拒否・確認・許可）|
 | `.github/pull_request_template.md` | PR のひな形 |
 | `scripts/check_publish.sh` | **公開前の機密検査**（全履歴を含む）|
+| `docs/requirements/` | **要件定義書**（ID・優先度・受入基準）、追跡表、ヒアリング記録、曖昧さの検出 |
+| `scripts/gen_traceability.py` | 要件の ID から、追跡表を作る |
 | `docker-compose.yml` | 開発用の構成。**ポートは 127.0.0.1 だけに公開**（理由は、ファイル内のコメント）|
 | `.github/workflows/ci.yml` | CI（lint、テスト、Docker のビルド確認）|
 
