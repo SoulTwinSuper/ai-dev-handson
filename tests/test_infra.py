@@ -205,3 +205,10 @@ def test_environment_variables_in_compose_are_documented_in_the_example():
     text = (ROOT / "docker-compose.production.yml").read_text(encoding="utf-8")
     for name in set(re.findall(r"\$\{([A-Z_]+)[:}-]", text)):
         assert name in example, f"{name} が、.env.example にない"
+
+
+def test_nginx_config_is_mounted_as_a_directory_not_as_single_files(prod):
+    """1 つのファイルだけを、マウントすると、git checkout で置き換わった時、古い内容が、見え続ける（#015）。"""
+    volumes = prod["services"]["edge"]["volumes"]
+    assert "./deploy/nginx:/etc/nginx/conf.d:ro" in volumes
+    assert not any(v.endswith(".conf:ro") or v.endswith(".inc:ro") for v in volumes)
