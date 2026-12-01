@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -16,14 +17,20 @@ AI_TIMEOUT_SECONDS = 30
 MAX_DRAFT_LENGTH = 2000
 
 _EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
-_PHONE = re.compile(r"(?<!\d)(?:0\d{1,4}[-ー−]\d{1,4}[-ー−]\d{3,4}|0\d{9,10})(?!\d)")
+# 区切り: ハイフン類・空白・括弧。国際形式（+81）、先頭が 0 の番号（固定・携帯・フリーダイヤル）
+_SEP = r"[-‐‑–−ー\s()]*"
+_PHONE = re.compile(rf"(?<![\d+])(?:\+81{_SEP}\d{{1,4}}|0\d{{1,4}}){_SEP}\d{{1,4}}{_SEP}\d{{3,4}}(?!\d)")
 
 
 def mask_pii(text: str) -> tuple[str, bool]:
-    """メールアドレス・電話番号の形式を、置き換える。戻り値: (マスク後の文, マスクしたか)。"""
-    masked = _EMAIL.sub("[メール]", text)
+    """メールアドレス・電話番号の形式を、置き換える（決定 0032）。戻り値: (マスク後の文, マスクしたか)。
+
+    全角の文字（＠・数字・ハイフン）は、半角に直してから、探す（NFKC）。氏名・住所・郵便番号・カード番号は、対象外。
+    """
+    normalized = unicodedata.normalize("NFKC", text)
+    masked = _EMAIL.sub("[メール]", normalized)
     masked = _PHONE.sub("[電話]", masked)
-    return masked, masked != text
+    return (masked, True) if masked != normalized else (text, False)
 
 
 @dataclass(frozen=True)
