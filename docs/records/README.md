@@ -42,3 +42,7 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0008](decisions/0008-fulltext-search-in-database.md) | 全文検索は、データベースの機能で行う | 2026-12-02 |
 | [0009](decisions/0009-ai-behind-adapter.md) | AI の連携は、アダプタの裏に置く | 2026-12-02 |
 | [0010](decisions/0010-monolith-first.md) | 単一のアプリ（モノリス）で、始める | 2026-12-02 |
+| [0011](decisions/0011-token-authentication.md) | 認証は、有効期間つきのトークンにする | 2026-12-03 |
+| [0012](decisions/0012-api-conventions.md) | API は、REST・JSON（snake_case）・共通のエラー形式 | 2026-12-03 |
+| [0013](decisions/0013-pagination-by-page-number.md) | 一覧は、ページ番号方式（1 ページ 20 件）| 2026-12-03 |
+| [0014](decisions/0014-login-lockout-429.md) | 連続したログインの失敗は、15 分のロックと 429 | 2026-12-03 |

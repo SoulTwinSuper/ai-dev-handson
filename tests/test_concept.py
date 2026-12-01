@@ -34,7 +34,10 @@ def forbidden_words():
 
 
 def concept_texts_except_glossary():
+    """禁止語の検査の対象: 概念設計（用語集・README を除く）と、基本設計と、要件定義書。"""
+    bd = ROOT / "docs" / "basic-design"
     files = [p for p in CONCEPT.glob("*.md") if p.name not in ("用語集.md", "README.md")]
+    files += [p for p in bd.glob("*") if p.suffix in (".md", ".yaml") and p.name != "README.md"]
     return {p.name: p.read_text(encoding="utf-8") for p in files} | {
         REQ.name: REQ.read_text(encoding="utf-8")
     }

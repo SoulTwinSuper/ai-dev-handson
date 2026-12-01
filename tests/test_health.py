@@ -10,7 +10,7 @@ def test_health_returns_ok():
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
-    assert body["version"] == "0.4.0"
+    assert body["version"] == "0.5.0"
 
 
 def test_unknown_path_is_404():

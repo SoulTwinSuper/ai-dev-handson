@@ -2,7 +2,7 @@
 import os
 from dataclasses import dataclass
 
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 
 
 @dataclass(frozen=True)

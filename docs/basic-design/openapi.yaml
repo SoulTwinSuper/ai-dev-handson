@@ -1,0 +1,744 @@
+openapi: 3.0.3
+info:
+  title: 社内ヘルプデスク API
+  version: "1.0"
+  description: |
+    基本設計の API 設計。**この文書が「正」**。実装は、これに合わせる。
+    各操作に、`x-requirements`（要件 ID）と `x-roles`（許可するロール）を書く。
+    ロール: requester（依頼者）、agent（担当者）、admin（管理者）、public（認証なし）。
+    名前は、用語集（docs/concept/用語集.md）に従う。JSON の項目名は snake_case（決定 0012）。
+servers:
+  - url: http://127.0.0.1:8000
+    description: 開発（自分のパソコン）
+
+tags:
+  - name: auth
+    description: 認証・登録
+  - name: tickets
+    description: 問い合わせ
+  - name: ai-drafts
+    description: 回答案
+  - name: admin
+    description: 管理（利用者・監査ログ・集計）
+  - name: system
+    description: システム
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [system]
+      summary: 生きているかの確認（外形監視が見る）
+      x-requirements: [NFR-OPS-003]
+      x-roles: [public]
+      responses:
+        "200":
+          description: 稼働中
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+  /api/auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: 利用者の登録（ロールは、依頼者）
+      x-requirements: [REQ-AUTH-001]
+      x-roles: [public]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: 登録した
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: ログイン（トークンを得る）
+      x-requirements: [REQ-AUTH-002]
+      x-roles: [public]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: トークン
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Token"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          description: 連続して失敗したため、15 分間、ログインできない（Retry-After に秒数）
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/tickets:
+    get:
+      operationId: listTickets
+      tags: [tickets]
+      summary: 問い合わせの一覧・検索（依頼者は、自分のものだけ）
+      x-requirements: [REQ-TKT-002, REQ-SRCH-001, REQ-SRCH-002, REQ-AUTH-003]
+      x-roles: [requester, agent, admin]
+      parameters:
+        - name: q
+          in: query
+          description: 件名・本文の部分一致
+          schema: {type: string, maxLength: 100}
+        - name: status
+          in: query
+          schema: {$ref: "#/components/schemas/TicketStatus"}
+        - name: category
+          in: query
+          schema: {$ref: "#/components/schemas/Category"}
+        - name: created_from
+          in: query
+          schema: {type: string, format: date}
+        - name: created_to
+          in: query
+          schema: {type: string, format: date}
+        - name: page
+          in: query
+          description: ページ番号（1 から）。1 ページ 20 件、新しい順
+          schema: {type: integer, minimum: 1, default: 1}
+      responses:
+        "200":
+          description: 問い合わせの一覧
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    post:
+      operationId: createTicket
+      tags: [tickets]
+      summary: 問い合わせの作成（状態は、新規）
+      x-requirements: [REQ-TKT-001]
+      x-roles: [requester]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketCreate"
+      responses:
+        "201":
+          description: 作成した
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/tickets/{ticket_id}:
+    get:
+      operationId: getTicket
+      tags: [tickets]
+      summary: 問い合わせの詳細（コメント・回答案を含む）
+      x-requirements: [REQ-TKT-003, REQ-AUTH-003]
+      x-roles: [requester, agent, admin]
+      parameters:
+        - $ref: "#/components/parameters/TicketId"
+      responses:
+        "200":
+          description: 問い合わせの詳細
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/tickets/{ticket_id}/status:
+    patch:
+      operationId: changeTicketStatus
+      tags: [tickets]
+      summary: 状態の変更（許される遷移だけ）
+      x-requirements: [REQ-TKT-004, REQ-AUD-001]
+      x-roles: [agent, admin]
+      parameters:
+        - $ref: "#/components/parameters/TicketId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusChange"
+      responses:
+        "200":
+          description: 変更した
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/tickets/{ticket_id}/assignee:
+    put:
+      operationId: assignTicket
+      tags: [tickets]
+      summary: 担当者の割当
+      x-requirements: [REQ-TKT-005, REQ-AUD-001]
+      x-roles: [agent, admin]
+      parameters:
+        - $ref: "#/components/parameters/TicketId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssigneeChange"
+      responses:
+        "200":
+          description: 割り当てた
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/tickets/{ticket_id}/comments:
+    post:
+      operationId: addComment
+      tags: [tickets]
+      summary: コメントの追加（依頼者は、自分の問い合わせだけ）
+      x-requirements: [REQ-TKT-006, REQ-NTF-002]
+      x-roles: [requester, agent, admin]
+      parameters:
+        - $ref: "#/components/parameters/TicketId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentCreate"
+      responses:
+        "201":
+          description: 追加した
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/tickets/{ticket_id}/attachments:
+    post:
+      operationId: uploadAttachment
+      tags: [tickets]
+      summary: 添付ファイルの追加（png・jpg・pdf、5MB 以下）
+      x-requirements: [REQ-TKT-007]
+      x-roles: [requester, agent, admin]
+      parameters:
+        - $ref: "#/components/parameters/TicketId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: 追加した
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attachment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/tickets/{ticket_id}/ai-drafts:
+    post:
+      operationId: createAiDraft
+      tags: [ai-drafts]
+      summary: 回答案の作成（未送信。依頼者には、見えない）
+      x-requirements: [REQ-AI-001, REQ-AI-004, REQ-AI-005]
+      x-roles: [agent, admin]
+      parameters:
+        - $ref: "#/components/parameters/TicketId"
+      responses:
+        "201":
+          description: 回答案（未承認）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiDraft"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          description: AI サービスが応答しない（問い合わせは、変更されない）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/ai-drafts/{draft_id}/approve:
+    post:
+      operationId: approveAiDraft
+      tags: [ai-drafts]
+      summary: 回答案を承認して返信（最終文が、コメントとして追加される）
+      x-requirements: [REQ-AI-002, REQ-AI-003, REQ-NTF-001, REQ-AUD-001]
+      x-roles: [agent, admin]
+      parameters:
+        - name: draft_id
+          in: path
+          required: true
+          schema: {type: integer}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApproveRequest"
+      responses:
+        "200":
+          description: 承認した
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiDraft"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [admin]
+      summary: 監査ログの閲覧（新しい順）
+      x-requirements: [REQ-AUD-002]
+      x-roles: [admin]
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, default: 1}
+      responses:
+        "200":
+          description: 監査ログ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/reports/ticket-counts:
+    get:
+      operationId: getTicketCounts
+      tags: [admin]
+      summary: 件数の集計（状態別・カテゴリ別）
+      x-requirements: [REQ-RPT-001]
+      x-roles: [admin]
+      parameters:
+        - name: created_from
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: created_to
+          in: query
+          required: true
+          schema: {type: string, format: date}
+      responses:
+        "200":
+          description: 件数
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketCounts"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/users:
+    get:
+      operationId: listUsers
+      tags: [admin]
+      summary: 利用者の一覧
+      x-requirements: [REQ-ADM-001]
+      x-roles: [admin]
+      responses:
+        "200":
+          description: 利用者の一覧
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/users/{user_id}:
+    patch:
+      operationId: updateUser
+      tags: [admin]
+      summary: ロールの変更・無効化（最後の管理者は、不可）
+      x-requirements: [REQ-ADM-001, REQ-AUD-001]
+      x-roles: [admin]
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema: {type: integer}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: 更新した
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+components:
+  parameters:
+    TicketId:
+      name: ticket_id
+      in: path
+      required: true
+      schema: {type: integer}
+
+  responses:
+    Unauthorized:
+      description: 認証がない、または、無効（トークンなし・期限切れ・資格情報の誤り・無効化された利用者）
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Forbidden:
+      description: 権限がない
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotFound:
+      description: 存在しない、または、見る権限がない（依頼者が、他人の問い合わせを取得）。存在を示さない
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Conflict:
+      description: 現在の状態と、矛盾する（許されない遷移、重複、最後の管理者など）
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    ValidationError:
+      description: 入力が不正（形式・長さ・範囲・定義にない値）
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: エラーコード（エラー設計.md）
+            message:
+              type: string
+              description: 利用者に見せてよい文
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: {type: string}
+                  message: {type: string}
+
+    Health:
+      type: object
+      required: [status, version]
+      properties:
+        status: {type: string, enum: [ok]}
+        version: {type: string}
+
+    Role:
+      type: string
+      enum: [requester, agent, admin]
+
+    TicketStatus:
+      type: string
+      description: 新規・対応中・解決・クローズ
+      enum: [new, in_progress, resolved, closed]
+
+    Category:
+      type: string
+      description: アカウント・PC・周辺機器・申請・その他
+      enum: [account, device, application, other]
+
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, minLength: 12}
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string}
+
+    Token:
+      type: object
+      required: [access_token, token_type, expires_in, role]
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, enum: [bearer]}
+        expires_in: {type: integer, description: 有効期間（秒）}
+        role: {$ref: "#/components/schemas/Role"}
+
+    User:
+      type: object
+      required: [id, email, role, active]
+      properties:
+        id: {type: integer}
+        email: {type: string, format: email}
+        role: {$ref: "#/components/schemas/Role"}
+        active: {type: boolean}
+
+    UserUpdate:
+      type: object
+      properties:
+        role: {$ref: "#/components/schemas/Role"}
+        active: {type: boolean}
+
+    TicketCreate:
+      type: object
+      required: [title, body, category]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 100}
+        body: {type: string, minLength: 1, maxLength: 5000}
+        category: {$ref: "#/components/schemas/Category"}
+
+    Ticket:
+      type: object
+      required: [id, title, body, category, status, requester_id, created_at]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        body: {type: string}
+        category: {$ref: "#/components/schemas/Category"}
+        status: {$ref: "#/components/schemas/TicketStatus"}
+        requester_id: {type: integer}
+        assignee_id: {type: integer, nullable: true}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+
+    TicketList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/Ticket"}
+        page: {type: integer}
+        page_size: {type: integer, enum: [20]}
+        total: {type: integer}
+
+    TicketDetail:
+      allOf:
+        - $ref: "#/components/schemas/Ticket"
+        - type: object
+          properties:
+            comments:
+              type: array
+              description: 古い順
+              items: {$ref: "#/components/schemas/Comment"}
+            ai_drafts:
+              type: array
+              description: 担当者・管理者にだけ、含まれる（依頼者には、含まれない）
+              items: {$ref: "#/components/schemas/AiDraft"}
+
+    StatusChange:
+      type: object
+      required: [status]
+      properties:
+        status: {$ref: "#/components/schemas/TicketStatus"}
+
+    AssigneeChange:
+      type: object
+      required: [assignee_id]
+      properties:
+        assignee_id: {type: integer}
+
+    CommentCreate:
+      type: object
+      required: [body]
+      properties:
+        body: {type: string, minLength: 1, maxLength: 2000}
+
+    Comment:
+      type: object
+      required: [id, ticket_id, author_id, body, created_at]
+      properties:
+        id: {type: integer}
+        ticket_id: {type: integer}
+        author_id: {type: integer}
+        body: {type: string}
+        created_at: {type: string, format: date-time}
+
+    Attachment:
+      type: object
+      required: [id, ticket_id, filename, content_type, size]
+      properties:
+        id: {type: integer}
+        ticket_id: {type: integer}
+        filename: {type: string}
+        content_type: {type: string, enum: [image/png, image/jpeg, application/pdf]}
+        size: {type: integer, maximum: 5242880}
+
+    AiDraft:
+      type: object
+      required: [id, ticket_id, draft_text, created_at]
+      properties:
+        id: {type: integer}
+        ticket_id: {type: integer}
+        draft_text: {type: string, description: AI が作った、元の案}
+        final_text: {type: string, nullable: true, description: 承認時に、担当者が決めた、返信の文}
+        approved_by: {type: integer, nullable: true}
+        approved_at: {type: string, format: date-time, nullable: true}
+        similar_ticket_ids:
+          type: array
+          maxItems: 3
+          description: 根拠として参照した、類似の解決済みの問い合わせ
+          items: {type: integer}
+        created_at: {type: string, format: date-time}
+
+    ApproveRequest:
+      type: object
+      required: [final_text]
+      properties:
+        final_text: {type: string, minLength: 1, maxLength: 2000}
+
+    AuditLog:
+      type: object
+      required: [id, actor_id, action, target_type, target_id, at]
+      properties:
+        id: {type: integer}
+        actor_id: {type: integer}
+        action: {type: string}
+        target_type: {type: string}
+        target_id: {type: integer}
+        at: {type: string, format: date-time}
+
+    AuditLogList:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/AuditLog"}
+        page: {type: integer}
+        page_size: {type: integer}
+        total: {type: integer}
+
+    TicketCounts:
+      type: object
+      required: [by_status, by_category]
+      properties:
+        by_status:
+          type: object
+          additionalProperties: {type: integer}
+        by_category:
+          type: object
+          additionalProperties: {type: integer}
