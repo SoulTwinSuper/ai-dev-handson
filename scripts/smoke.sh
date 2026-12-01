@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # 反映後の、動作の確認（スモークテスト）と、外形の確認。反映の手順と、定期の監視の、両方から、使う。
+# 作業は、リポジトリの、ルートで、行う（Compose の、プロジェクトを、見つけるため）。
 # 確認: ① HTTPS で、/health が、200 で、status=ok ② HTTP は、HTTPS へ転送される ③ セキュリティヘッダ
 #       ④ 内部のポート（DB・API）が、外部に、公開されていない ⑤ 証明書の期限（30 日未満は、警告）
 # 使い方: scripts/smoke.sh      環境変数: SMOKE_URL（既定 https://127.0.0.1）、HTTP_PORT（既定 80）
@@ -28,10 +29,19 @@ for h in "strict-transport-security" "x-content-type-options" "x-frame-options" 
   echo "$headers" | grep -qi "^${h}:" && ok "ヘッダ: $h" || ng "ヘッダがない: $h"
 done
 
-# 内部のポートが、外から、見えないこと（同じ機器からの確認。外部からの確認は、別の機器から行う）
-for port in 5432 8000 8080; do
-  if (exec 3<>"/dev/tcp/${host}/${port}") 2>/dev/null; then ng "ポート ${port} が、公開されている"; else ok "ポート ${port}: 公開されていない"; fi
-done
+# 内部のサービス（DB・API・画面）が、外に、公開されていないこと。
+# 同じ機器の、別のシステムが、同じポート（5432 など）を使っていても、誤検知しないよう、
+# この構成（Compose のプロジェクト）が、公開しているポートを、直接、調べる。
+# Docker がない機器（外部の、別の機器）から、確認する時は、SMOKE_PROBE_PORTS=1 で、ポートへ、接続を試みる。
+COMPOSE_FILES=(-f docker-compose.yml -f docker-compose.production.yml)
+if [ "${SMOKE_PROBE_PORTS:-0}" != "1" ] && command -v docker >/dev/null 2>&1    && published="$(cd "$(dirname "$0")/.." && docker compose "${COMPOSE_FILES[@]}" ps --format '{{.Service}}|{{.Ports}}' 2>/dev/null)"    && [ -n "$published" ]; then
+  leaked="$(echo "$published" | grep -v '^edge|' | grep -- '->' || true)"
+  if [ -z "$leaked" ]; then ok "公開しているのは、edge だけ（db・api・web は、公開していない）"; else ng "edge 以外が、公開されている: $leaked"; fi
+else
+  for port in 5432 8000 8080; do
+    if (exec 3<>"/dev/tcp/${host}/${port}") 2>/dev/null; then ng "ポート ${port} が、公開されている"; else ok "ポート ${port}: 公開されていない"; fi
+  done
+fi
 
 if command -v openssl >/dev/null 2>&1; then
   end="$(echo | openssl s_client -connect "${host}:${BASE##*:}" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"

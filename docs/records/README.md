@@ -31,6 +31,11 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [005](issues/005-error-log-lost-correlation-id.md) | エラーの時だけ、ログの相関 ID が、「-」になった | 2026-12-05 |
 | [006](issues/006-requirement-id-ranges-hide-tests.md) | 要件 ID の略記が、追跡表から、テストを、隠した | 2026-12-05 |
 | [007](issues/007-concurrency-test-could-not-fail.md) | 競合のテストが、ロックを外しても、通っていた | 2026-12-05 |
+| [008](issues/008-edge-cannot-read-the-private-key.md) | 確認環境で、edge が、秘密鍵を読めず、起動を繰り返した | 2026-12-05 |
+| [009](issues/009-first-deploy-failure-was-rolled-back-to-itself.md) | 初回の反映の失敗で、同じものを、作り直した | 2026-12-05 |
+| [010](issues/010-deploy-script-rewrote-itself.md) | 反映の途中で、スクリプト自身が、書き換わる | 2026-12-05 |
+| [011](issues/011-attachment-directory-not-writable-in-container.md) | コンテナの中で、添付ファイルを、保存できない | 2026-12-05 |
+| [012](issues/012-smoke-test-false-positive-from-neighbor-system.md) | 動作の確認が、同居の別システムの、ポートで、誤って失敗した | 2026-12-05 |
 
 ### 決定の記録（`decisions/`）
 
