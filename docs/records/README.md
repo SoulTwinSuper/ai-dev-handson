@@ -68,3 +68,4 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0030](decisions/0030-ui-transition-options-checked-against-table.md) | 画面の状態の選択肢は、状態遷移表と、テストで照合 | 2026-12-05 |
 | [0031](decisions/0031-undecodable-body-is-validation-error.md) | 本文を読めない要求は、422 とする | 2026-12-05 |
 | [0032](decisions/0032-pii-masking-formats-and-scope.md) | 個人情報のマスクの書き方の範囲と、対象外 | 2026-12-05 |
+| [0033](decisions/0033-role-checks-in-two-layers.md) | ロールの確認は、入口と業務の処理の、2 つの層で行う | 2026-12-05 |

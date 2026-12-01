@@ -201,3 +201,12 @@ def test_auto_close_handles_many_tickets(env, requester, agent):
     assert auto_close(env.ctx) == 30
     assert all(ticket_row(env, i).status == "closed" for i in ids)
     assert timedelta(0) == timedelta(0)
+
+
+def test_auto_close_boundary_is_exactly_7_days(env, requester, agent):
+    """境界値: 解決から 6 日 23 時間 59 分では、閉じない。ちょうど 7 日で、閉じる（REQ-TKT-008）。"""
+    tid = resolved_ticket(env, requester, agent)
+    env.clock.advance(days=6, hours=23, minutes=59)
+    assert auto_close(env.ctx) == 0 and ticket_row(env, tid).status == "resolved"
+    env.clock.advance(minutes=1)
+    assert auto_close(env.ctx) == 1 and ticket_row(env, tid).status == "closed"

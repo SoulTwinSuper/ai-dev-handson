@@ -164,3 +164,70 @@ def test_demotion_waits_while_another_transaction_holds_the_admin_rows(postgres_
     assert finished.wait(timeout=10), "ロックを手放しても、変更が、終わらない"
     worker.join()
     assert result == [False]
+
+
+# --- 確認から更新までの間に、他の人が、先に操作した場合（決まった順序で、再現）---
+@pytest.fixture
+def interleaved_env(tmp_path):
+    """SQLite（ファイル）。2 つの接続から、順序を決めて、操作する。"""
+    env = make_env(f"sqlite:///{tmp_path / 'interleave.db'}")
+    yield env
+    env.client.__exit__(None, None, None)
+
+
+def test_status_change_loses_when_the_state_changes_between_check_and_write(interleaved_env, monkeypatch):
+    """条件付き更新の、検査。「確認した時の状態」でないと、更新されない（更新件数 0 → 409）。
+
+    確認（遷移の許可）と、更新の間に、別の人が、状態を変える。順序を、こちらで決めるので、毎回、同じ結果になる。
+    条件付き更新が、なければ（条件を外すと）、後から来た更新が、他の人の変更を、上書きしてしまい、このテストは落ちる。
+    """
+    from app.models import Ticket
+    from app.services import ticket_service
+
+    env = interleaved_env
+    requester, agent = env.create_user("requester"), env.create_user("agent")
+    t = env.create_ticket(requester)
+    real = ticket_service.require_transition
+
+    def competitor_acts_after_the_check(*args, **kwargs):
+        real(*args, **kwargs)  # 確認は、通る（この時点では、新規）
+        with env.ctx.session_factory() as other:  # 別の担当者が、先に、同じ問い合わせを、対応中にする
+            other.get(Ticket, t["id"]).status = "in_progress"
+            other.commit()
+
+    monkeypatch.setattr(ticket_service, "require_transition", competitor_acts_after_the_check)
+    r = env.client.patch(f"/api/tickets/{t['id']}/status", json={"status": "in_progress"}, headers=env.headers(agent))
+    assert r.status_code == 409 and r.json()["error"]["code"] == "conflict"
+
+
+def test_approval_loses_when_another_agent_approves_between_check_and_write(interleaved_env, monkeypatch):
+    """承認の、条件付き更新（「未承認の時だけ」）の、検査。先に承認した人が、勝ち、後の人は、409。コメントは、1 件。"""
+    from datetime import UTC, datetime
+
+    from app.models import AiDraft
+    from app.services import ai_service
+
+    env = interleaved_env
+    requester = env.create_user("requester")
+    first, second = env.create_user("agent", "a"), env.create_user("agent", "b")
+    t = env.create_ticket(requester)
+    env.client.patch(f"/api/tickets/{t['id']}/status", json={"status": "in_progress"}, headers=env.headers(first))
+    draft = env.client.post(f"/api/tickets/{t['id']}/ai-drafts", headers=env.headers(first)).json()
+    real = ai_service.require_transition
+
+    def competitor_approves_after_the_check(*args, **kwargs):
+        real(*args, **kwargs)
+        with env.ctx.session_factory() as other:  # 先に、別の担当者が、承認する
+            row = other.get(AiDraft, draft["id"])
+            row.final_text, row.approved_by, row.approved_at = "先に承認された文", first["id"], datetime.now(UTC)
+            other.commit()
+
+    monkeypatch.setattr(ai_service, "require_transition", competitor_approves_after_the_check)
+    r = env.client.post(
+        f"/api/ai-drafts/{draft['id']}/approve", json={"final_text": "後から承認する文"}, headers=env.headers(second)
+    )
+    assert r.status_code == 409
+    monkeypatch.undo()
+    detail = env.client.get(f"/api/tickets/{t['id']}", headers=env.headers(first)).json()
+    assert detail["comments"] == []  # 後の人の文は、コメントに、ならない
+    assert detail["ai_drafts"][0]["final_text"] == "先に承認された文"  # 先の人の承認が、残る

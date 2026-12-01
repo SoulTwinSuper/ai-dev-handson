@@ -4,7 +4,7 @@ Zenn 本シリーズ「AIを使用したシステム開発の技法」で、**�
 
 > **このリポジトリについて:** Zenn 本シリーズ「AIを使用したシステム開発の技法」の**実習用の見本**です（第 1 巻『概念』: https://zenn.dev/link/books/ai-dev-gijutsu-concept ）。**このリポジトリへの Issue・プルリクエストは、受け付けていません。** ご意見・ご質問は、Zenn の本のコメント欄へお願いします。コードは MIT ライセンスで、自由に使えます（フォークは自由です）。
 
-> **状態: v0.7（コーディング編）。** **動きます。** 認証・問い合わせ・検索・AI の回答案（モック）・通知・管理・監査ログ・集計の **16 の操作（OpenAPI どおり）**と、**画面（React、6 画面）**が入りました。**設計書（OpenAPI・論理 ER・状態遷移表・権限表）と実装は、自動テストで、結ばれています**（契約テスト）。コーディング中に見つかった設計の穴は、`docs/records/decisions/`（0021〜0031）と `issues/`（004〜007）に、記録しています。
+> **状態: v0.8（テスト編）。** 動く実習システム（16 の操作・React 6 画面）に、**テストの仕組み**が加わりました。**単体・API／契約／結合（実際の HTTP・SMTP）／受け入れシナリオ／評価（個人情報のマスク）／ブラウザの操作確認（E2E）／性能／ミューテーション検査（わざと誤りを入れる）**。テストの方針・仕様書（自動生成）・結果は、`docs/test/`。見つかった穴は、`docs/records/decisions/`（0032・0033）に、記録しています。
 
 ## 動かす
 
@@ -30,6 +30,10 @@ uvicorn app.main:create_app --factory --reload
 
 cd frontend && npm ci && npm run dev           # 画面（http://127.0.0.1:5173）。/api は、API へ中継
 npm test                                       # 画面のテスト（状態の選択肢を、状態遷移表と照合）
+cd frontend && npm run build && cd ..
+E2E=1 pytest -q -m e2e                         # ブラウザの操作確認（playwright install chromium が必要）
+PERF=1 pytest -q -m perf                       # 性能（10,000 件・同時 30 人）
+python scripts/mutation_check.py               # わざと誤りを入れて、テストが落ちるか確かめる
 ```
 
 `AI_MODE` の既定は `mock`（**API キーなしで動く。費用は、かからない**）、`MAIL_MODE` の既定は `log`（メールを、送らず、ログに出す）です。
@@ -40,7 +44,8 @@ npm test                                       # 画面のテスト（状態の�
 |---|---|
 | `app/` | アプリケーション（FastAPI。routers／services／adapters／models）|
 | `frontend/` | **画面**（React＋TypeScript＋Vite）|
-| `tests/` | テスト（pytest。**契約テスト**・競合テスト・ログと握り潰しの検査・追跡表の検査）|
+| `tests/` | テスト（pytest。契約・競合・結合・受け入れ・評価・E2E・性能・追跡表／テスト仕様書の検査）|
+| `docs/test/` | **テスト方針・テスト仕様書（自動生成）・動作確認書・性能試験結果・評価結果・ミューテーション結果・カバレッジ** |
 | `docs/` | 巻ごとの成果物（要件、設計、手順書）。巻が進むと増える。**`docs/records/`** は、記録（実装問題、決定、日誌）|
 | `CLAUDE.md` | **AI への規則（指示ファイル）** |
 | `.claude/settings.json` | **AI ツールの権限**（拒否・確認・許可）|
@@ -52,7 +57,7 @@ npm test                                       # 画面のテスト（状態の�
 | `docs/requirements/` | **要件定義書**（ID・優先度・受入基準）、追跡表、ヒアリング記録、曖昧さの検出 |
 | `scripts/gen_traceability.py` | 要件の ID から、追跡表を作る |
 | `docker-compose.yml` | 開発用の構成。**ポートは 127.0.0.1 だけに公開**（理由は、ファイル内のコメント）|
-| `.github/workflows/ci.yml` | CI（lint、テスト、PostgreSQL での競合テスト、画面の型検査・テスト、Docker のビルド確認）|
+| `.github/workflows/ci.yml` | CI（lint、型、テスト＋カバレッジ、PostgreSQL での競合テスト、ブラウザの操作確認、画面の型検査・テスト、Docker のビルド確認。ミューテーション検査は、手動のワークフロー）|
 
 ## 巻とタグ
 
@@ -67,7 +72,7 @@ npm test                                       # 画面のテスト（状態の�
 | `v05-basic-design` | 5. 基本設計編 | API 設計（OpenAPI）、画面遷移、論理 ER、権限表 |
 | `v06-detail-design` | 6. 詳細設計編 | シーケンス図、状態遷移、エラー設計 |
 | `v07-coding` | 7. コーディング編 | **実装**（16 の操作、画面、契約テスト、競合テスト）。**設計の穴の記録**|
-| `v08-test` | 8. テスト編 | UT／IT、テスト仕様、CI のグリーン |
+| `v08-test` | 8. テスト編 | **テスト方針・仕様書・結果**（`docs/test/`）、結合・受け入れ・評価・E2E・性能・ミューテーション検査 |
 | `v09-infra` | 9. インフラ構築編 | 確認環境・本番の構成、nginx、HTTPS、外形監視 |
 | `v10-db` | 10. DB 編 | 物理設計、マイグレーション、バックアップ・復元 |
 | `v11-security` | 11. セキュリティ編 | 脅威モデル、対策、チェックリスト |

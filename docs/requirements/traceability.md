@@ -4,34 +4,34 @@
 
 | 要件 ID | 要件名 | 優先度 | 設計 | 実装 | テスト |
 |---|---|---|---|---|---|
-| REQ-AUTH-001 | 利用者の登録 | Must | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: registerUser（app/routers/auth.py） | tests/test_auth.py |
-| REQ-AUTH-002 | ログイン | Must | 概念: ドメインモデル／基本: openapi、エラー設計、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: login（app/routers/auth.py） | tests/test_auth.py |
-| REQ-AUTH-003 | ロールによるアクセス制御 | Must | 概念: アーキテクチャ方針、ドメインモデル／基本: openapi、エラー設計、権限表、機能一覧 | API: listTickets、getTicket（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_auth.py、test_tickets.py |
-| REQ-TKT-001 | 問い合わせの作成 | Must | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: createTicket（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_tickets.py |
+| REQ-AUTH-001 | 利用者の登録 | Must | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: registerUser（app/routers/auth.py） | tests/test_auth.py、test_e2e_browser.py |
+| REQ-AUTH-002 | ログイン | Must | 概念: ドメインモデル／基本: openapi、エラー設計、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: login（app/routers/auth.py） | tests/test_auth.py、test_e2e_browser.py |
+| REQ-AUTH-003 | ロールによるアクセス制御 | Must | 概念: アーキテクチャ方針、ドメインモデル／基本: openapi、エラー設計、権限表、機能一覧 | API: listTickets、getTicket（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_auth.py、test_e2e_browser.py、test_tickets.py |
+| REQ-TKT-001 | 問い合わせの作成 | Must | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: createTicket（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_e2e_browser.py、test_tickets.py |
 | REQ-TKT-002 | 問い合わせの一覧 | Must | 概念: ドメインモデル、業務フロー_to-be／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: listTickets（app/routers/tickets.py） | tests/test_tickets.py |
 | REQ-TKT-003 | 問い合わせの詳細 | Must | 概念: ドメインモデル、業務フロー_to-be／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: getTicket（app/routers/tickets.py） | tests/test_tickets.py |
-| REQ-TKT-004 | 状態の変更 | Must | 概念: ドメインモデル／基本: openapi、エラー設計、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: changeTicketStatus（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_tickets.py |
-| REQ-TKT-005 | 担当者の割当 | Should | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: assignTicket（app/routers/tickets.py） | tests/test_tickets.py |
-| REQ-TKT-006 | コメント | Must | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: addComment（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_tickets.py |
+| REQ-TKT-004 | 状態の変更 | Must | 概念: ドメインモデル／基本: openapi、エラー設計、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: changeTicketStatus（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_e2e_browser.py、test_tickets.py |
+| REQ-TKT-005 | 担当者の割当 | Should | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: assignTicket（app/routers/tickets.py） | tests/test_e2e_browser.py、test_tickets.py |
+| REQ-TKT-006 | コメント | Must | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: addComment（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_e2e_browser.py、test_tickets.py |
 | REQ-TKT-007 | 添付ファイル | Could | 基本: openapi、権限表、機能一覧、画面設計、論理ER／詳細: 処理詳細 | API: uploadAttachment（app/routers/tickets.py） | tests/test_tickets.py |
 | REQ-TKT-008 | 自動クローズ | Should | 概念: ドメインモデル／基本: 機能一覧 | コード: app/jobs.py | tests/test_acceptance_scenarios.py、test_admin.py |
 | REQ-SRCH-001 | 全文検索 | Should | 基本: openapi、機能一覧、画面設計、論理ER／詳細: 処理詳細 | API: listTickets（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_tickets.py |
 | REQ-SRCH-002 | 絞り込み | Should | 基本: openapi、機能一覧、画面設計、論理ER／詳細: 処理詳細 | API: listTickets（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_tickets.py |
-| REQ-AI-001 | 回答案の作成 | Must | 概念: コンテキスト図、ドメインモデル、業務フロー_to-be／基本: openapi、エラー設計、権限表、機能一覧、画面設計／詳細: 処理詳細、連携仕様書 | API: createAiDraft（app/routers/ai_drafts.py） | tests/test_acceptance_scenarios.py、test_ai.py、test_integration_adapters.py |
-| REQ-AI-002 | 人の承認なしに、返信しない | Must | 概念: コンテキスト図、ドメインモデル、業務フロー_to-be／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細、連携仕様書 | API: approveAiDraft（app/routers/ai_drafts.py）／コード: app/routers/ai_drafts.py | tests/test_acceptance_scenarios.py、test_ai.py |
+| REQ-AI-001 | 回答案の作成 | Must | 概念: コンテキスト図、ドメインモデル、業務フロー_to-be／基本: openapi、エラー設計、権限表、機能一覧、画面設計／詳細: 処理詳細、連携仕様書 | API: createAiDraft（app/routers/ai_drafts.py） | tests/test_acceptance_scenarios.py、test_ai.py、test_e2e_browser.py、test_integration_adapters.py |
+| REQ-AI-002 | 人の承認なしに、返信しない | Must | 概念: コンテキスト図、ドメインモデル、業務フロー_to-be／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細、連携仕様書 | API: approveAiDraft（app/routers/ai_drafts.py）／コード: app/routers/ai_drafts.py | tests/test_acceptance_scenarios.py、test_ai.py、test_e2e_browser.py |
 | REQ-AI-003 | 回答案と最終文の記録 | Must | 概念: ドメインモデル、業務フロー_to-be／基本: openapi、機能一覧／詳細: 処理詳細 | API: approveAiDraft（app/routers/ai_drafts.py） | tests/test_acceptance_scenarios.py、test_ai.py |
 | REQ-AI-004 | 過去の回答例の参照 | Could | 概念: ドメインモデル、業務フロー_to-be／基本: openapi、機能一覧／詳細: 処理詳細 | API: createAiDraft（app/routers/ai_drafts.py） | tests/test_ai.py |
 | REQ-AI-005 | 個人情報のマスク | Should | 概念: アーキテクチャ方針、コンテキスト図／基本: openapi、機能一覧／詳細: 処理詳細、連携仕様書 | API: createAiDraft（app/routers/ai_drafts.py）／コード: app/adapters/ai.py | tests/test_ai.py、test_evaluation_pii.py、test_integration_adapters.py |
 | REQ-NTF-001 | 状態変更の通知 | Should | 概念: コンテキスト図、業務フロー_to-be／基本: openapi、機能一覧／詳細: 連携仕様書 | API: approveAiDraft（app/routers/ai_drafts.py） | tests/test_acceptance_scenarios.py、test_ai.py、test_integration_adapters.py |
 | REQ-NTF-002 | 新規作成の通知 | Could | 概念: 業務フロー_to-be／基本: openapi、機能一覧／詳細: 連携仕様書 | API: addComment（app/routers/tickets.py） | tests/test_acceptance_scenarios.py、test_ai.py |
 | REQ-AUD-001 | 監査ログの記録 | Must | 概念: ドメインモデル、業務フロー_to-be／基本: openapi、機能一覧、論理ER | API: changeTicketStatus、assignTicket、approveAiDraft、updateUser（app/routers/admin.py、app/routers/ai_drafts.py、app/routers/tickets.py）／コード: app/services/audit.py | tests/test_admin.py |
-| REQ-AUD-002 | 監査ログの閲覧 | Should | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: listAuditLogs（app/routers/admin.py）／コード: app/services/report_service.py | tests/test_admin.py |
-| REQ-RPT-001 | 件数の集計 | Could | 基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: getTicketCounts（app/routers/admin.py）／コード: app/services/report_service.py | tests/test_admin.py |
-| REQ-ADM-001 | ロールの変更と無効化 | Must | 概念: ドメインモデル／基本: openapi、エラー設計、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: listUsers、updateUser（app/routers/admin.py）／コード: app/deps.py | tests/test_admin.py |
-| NFR-PERF-001 | 一覧・検索の応答時間 | Must | 概念: アーキテクチャ方針／基本: 論理ER | 未確認（性能は、テスト編で測る） | 未対応（テスト編: 性能の試験） |
-| NFR-PERF-002 | 同時利用 | Should | 概念: アーキテクチャ方針 | 未確認 | 未対応（テスト編: 性能の試験） |
+| REQ-AUD-002 | 監査ログの閲覧 | Should | 概念: ドメインモデル／基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: listAuditLogs（app/routers/admin.py）／コード: app/services/report_service.py | tests/test_admin.py、test_e2e_browser.py |
+| REQ-RPT-001 | 件数の集計 | Could | 基本: openapi、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: getTicketCounts（app/routers/admin.py）／コード: app/services/report_service.py | tests/test_admin.py、test_e2e_browser.py |
+| REQ-ADM-001 | ロールの変更と無効化 | Must | 概念: ドメインモデル／基本: openapi、エラー設計、権限表、機能一覧、画面設計／詳細: 処理詳細 | API: listUsers、updateUser（app/routers/admin.py）／コード: app/deps.py | tests/test_admin.py、test_e2e_browser.py |
+| NFR-PERF-001 | 一覧・検索の応答時間 | Must | 概念: アーキテクチャ方針／基本: 論理ER | 測定済み: scripts/perf_check.py（結果: docs/test/性能試験結果.md。開発機で合格。確認環境は、インフラ構築編） | tests/test_performance.py |
+| NFR-PERF-002 | 同時利用 | Should | 概念: アーキテクチャ方針 | 測定済み: scripts/perf_check.py（PostgreSQL で合格。SQLite は不合格＝DB の選択。確認環境は、インフラ構築編） | tests/test_performance.py |
 | NFR-AVL-001 | 稼働 | Should | 概念: アーキテクチャ方針 | restart: always（docker-compose.yml） | 未対応（運用・保守編） |
-| NFR-USE-001 | 使いやすさ | Should | | frontend/ | 未対応（テスト編: 利用者による確認） |
+| NFR-USE-001 | 使いやすさ | Should | | frontend/（画面）。人による確認の様式: docs/test/動作確認書.md | 未実施（様式を用意。確認環境ができた後に、初めての利用者 5 人で実施） |
 | NFR-SEC-001 | パスワードの保護 | Must | 概念: アーキテクチャ方針／基本: 論理ER／詳細: ログ設計 | コード: app/security.py | tests/test_auth.py |
 | NFR-SEC-002 | 通信の暗号化 | Must | 概念: アーキテクチャ方針 | 未対応（インフラ構築編: TLS） | 未対応（インフラ構築編） |
 | NFR-SEC-003 | 設定と認証情報の外出し | Must | 概念: アーキテクチャ方針／詳細: 設定とシークレット、連携仕様書 | コード: app/config.py | tests/test_config.py |

@@ -162,7 +162,7 @@ def main() -> None:
     body = refresh_design_column(body, design_refs())
     body = refresh_column(body, 4, implementation_refs())
     body = refresh_column(body, 5, test_refs())
-    DST.write_text(body, encoding="utf-8")
+    DST.write_bytes(body.encode("utf-8"))  # 改行は、LF のまま（Windows の既定の CRLF にしない）
     print(f"要件 {len(items)} 件、追加 {len(rows)} 件")
 
 

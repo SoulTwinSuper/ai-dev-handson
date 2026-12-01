@@ -130,12 +130,15 @@ def admin(env):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "postgres: PostgreSQL で、実行する（TEST_DATABASE_URL が必要）")
+    config.addinivalue_line("markers", "perf: 性能を測る（PERF=1 の時だけ。時間がかかる）")
+    config.addinivalue_line("markers", "e2e: ブラウザで、画面を操作する（E2E=1・Playwright・ビルド済みの画面が必要）")
 
 
 def pytest_collection_modifyitems(config, items):
-    if os.environ.get("TEST_DATABASE_URL"):
-        return
-    skip = pytest.mark.skip(reason="TEST_DATABASE_URL（PostgreSQL）が、設定されていない")
+    skip_pg = pytest.mark.skip(reason="TEST_DATABASE_URL（PostgreSQL）が、設定されていない")
+    skip_e2e = pytest.mark.skip(reason="E2E=1 が、設定されていない（ブラウザの操作は、実行しない）")
     for item in items:
-        if "postgres" in item.keywords:
-            item.add_marker(skip)
+        if "postgres" in item.keywords and not os.environ.get("TEST_DATABASE_URL"):
+            item.add_marker(skip_pg)
+        if "e2e" in item.keywords and os.environ.get("E2E") != "1":
+            item.add_marker(skip_e2e)
