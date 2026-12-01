@@ -45,6 +45,9 @@ current="$(git rev-parse --short HEAD)"
 up_and_check() {
   "${COMPOSE[@]}" config -q || return 1
   "${COMPOSE[@]}" up --build -d || return 1
+  # 設定ファイルは、マウントで渡している。内容が、変わっても、Compose は、コンテナを、作り直さない（古い設定のまま動く）。
+  # 入口（edge）に、設定を、読み直させる（接続を切らずに、反映される。構文に誤りがあれば、ここで失敗する）
+  "${COMPOSE[@]}" exec -T edge nginx -s reload >/dev/null 2>&1 || log "注意: edge の設定の読み直しに、失敗した（起動の途中の可能性）"
   local waited=0
   while [ "$waited" -lt "$WAIT" ]; do
     local unhealthy
