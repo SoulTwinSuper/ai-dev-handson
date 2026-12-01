@@ -67,3 +67,4 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0029](decisions/0029-assignee-ui-without-user-list.md) | 担当者の割当は「自分を担当にする」を基本とする | 2026-12-05 |
 | [0030](decisions/0030-ui-transition-options-checked-against-table.md) | 画面の状態の選択肢は、状態遷移表と、テストで照合 | 2026-12-05 |
 | [0031](decisions/0031-undecodable-body-is-validation-error.md) | 本文を読めない要求は、422 とする | 2026-12-05 |
+| [0032](decisions/0032-pii-masking-formats-and-scope.md) | 個人情報のマスクの書き方の範囲と、対象外 | 2026-12-05 |
