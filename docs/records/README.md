@@ -39,6 +39,10 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [013](issues/013-nginx-kept-the-old-ip-after-recreate.md) | 接続先を作り直すと、nginx が古い IP を覚え続け、502 になった | 2026-12-05 |
 | [014](issues/014-mounted-config-change-does-not-recreate-the-container.md) | 設定ファイルを直して反映しても、nginx が古い設定のまま動いた | 2026-12-05 |
 | [015](issues/015-single-file-bind-mount-keeps-the-old-file.md) | 設定ファイルを 1 つだけマウントしたため、古い内容が見え続けた | 2026-12-05 |
+| [016](issues/016-alembic-ini-encoding.md) | マイグレーションの設定ファイルに日本語を書いたら、Windows で読めなかった | 2026-12-05 |
+| [017](issues/017-backup-script-direct-mode-wrong-format.md) | バックアップのスクリプトが、形式の指定の誤りで、自分で失敗を報告した | 2026-12-05 |
+| [018](issues/018-deadlock-during-online-migration.md) | 書き込みを止めない構造の変更でも、まれに書き込みが 1 件失敗した | 2026-12-05 |
+| [019](issues/019-restrictive-umask-made-image-files-unreadable.md) | サーバーの umask が厳しいと、コンテナの中で、アプリが読めない | 2026-12-05 |
 
 ### 決定の記録（`decisions/`）
 

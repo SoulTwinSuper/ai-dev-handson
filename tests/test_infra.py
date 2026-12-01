@@ -187,6 +187,12 @@ def test_attachments_survive_recreating_the_container(prod):
     assert "attachments:/data/attachments" in api["volumes"] and "attachments" in prod["volumes"]
 
 
+def test_image_files_are_readable_by_the_application_user_whatever_the_servers_umask():
+    """サーバーの umask が厳しくても、イメージの中の、ファイルを、実行ユーザーが、読める（#019）。"""
+    assert "chmod -R a+rX /srv/app" in (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "umask 022" in (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+
+
 def test_the_application_user_can_write_the_attachment_directory():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "/data/attachments" in dockerfile and "chown" in dockerfile  # 権限のないユーザーが、書き込める
