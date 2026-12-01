@@ -81,3 +81,9 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0035](decisions/0035-deploy-by-script-with-rollback.md) | 反映は、スクリプトで行い、失敗したら、自動で、戻す | 2026-12-05 |
 | [0036](decisions/0036-self-signed-certificate-for-the-staging.md) | TLS の証明書は、確認環境＝自己署名、本番＝正式 | 2026-12-05 |
 | [0037](decisions/0037-external-monitor-by-scheduled-workflow.md) | 外形監視は、GitHub Actions の定期実行で行う | 2026-12-05 |
+| [0038](decisions/0038-alembic-migrations-postgresql-only.md) | データベースの構造は、マイグレーション（Alembic）で管理する | 2026-12-05 |
+| [0039](decisions/0039-online-safe-schema-changes.md) | 構造の変更は、書き込みを止めない方法で行う。使われない索引は消す | 2026-12-05 |
+| [0040](decisions/0040-trigram-index-for-search.md) | 検索（部分一致）は、pg_trgm の GIN 索引で速くする | 2026-12-05 |
+| [0041](decisions/0041-page-limit-500.md) | ページ送りは、500 ページ（10,000 件）までとする | 2026-12-05 |
+| [0042](decisions/0042-connection-pool-and-timeouts.md) | データベースの接続は、数と時間の上限を設定する | 2026-12-05 |
+| [0043](decisions/0043-backup-design.md) | バックアップは、日次の論理バックアップ（7 世代）とする | 2026-12-05 |
