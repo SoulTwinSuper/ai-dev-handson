@@ -41,18 +41,28 @@ def run_together(jobs):
     return results
 
 
+def _fresh_postgres():
+    from app.db import Base
+
+    env = make_env(os.environ["TEST_DATABASE_URL"])
+    bind = env.ctx.session_factory.kw["bind"]
+    Base.metadata.drop_all(bind)  # 前回のテストの、残りを消す
+    Base.metadata.create_all(bind)
+    return env
+
+
 @pytest.fixture(params=["sqlite", pytest.param("postgres", marks=pytest.mark.postgres)])
 def shared_env(request, tmp_path):
-    if request.param == "sqlite":
-        url = f"sqlite:///{tmp_path / 'race.db'}"
-    else:
-        url = os.environ["TEST_DATABASE_URL"]
-    env = make_env(url)
-    if request.param == "postgres":  # 前回の、テストの、残りを消す
-        from app.db import Base
+    """複数の接続から、同時に使える DB。SQLite（ファイル）と PostgreSQL の、両方で、実行する。"""
+    env = make_env(f"sqlite:///{tmp_path / 'race.db'}") if request.param == "sqlite" else _fresh_postgres()
+    yield env
+    env.client.__exit__(None, None, None)
 
-        Base.metadata.drop_all(env.ctx.session_factory.kw["bind"])
-        Base.metadata.create_all(env.ctx.session_factory.kw["bind"])
+
+@pytest.fixture
+def postgres_env():
+    """行のロックに頼る検査は、PostgreSQL だけ（SQLite には、行のロックが、ない）。"""
+    env = _fresh_postgres()
     yield env
     env.client.__exit__(None, None, None)
 
@@ -105,10 +115,11 @@ def test_concurrent_status_changes_leave_a_valid_state(shared_env):
 
 
 @pytest.mark.postgres
-def test_two_admins_cannot_demote_each_other_at_the_same_time(shared_env):
+@pytest.mark.parametrize("attempt", range(8))  # 競合は、毎回は、起きない。繰り返して、見つける確率を、上げる
+def test_two_admins_cannot_demote_each_other_at_the_same_time(postgres_env, attempt):
     """行のロックが要る（PostgreSQL）。両方が、成功すると、管理者が、0 人になる。"""
-    env = shared_env
-    a, b = env.create_user("admin", "x"), env.create_user("admin", "y")
+    env = postgres_env
+    a, b = env.create_user("admin", f"x{attempt}"), env.create_user("admin", f"y{attempt}")
     ha, hb = env.headers(a), env.headers(b)
     codes = run_together([
         lambda: env.client.patch(f"/api/users/{b['id']}", json={"active": False}, headers=ha).status_code,
@@ -118,3 +129,38 @@ def test_two_admins_cannot_demote_each_other_at_the_same_time(shared_env):
     users = env.client.get("/api/users", headers=ha if codes[0] == 200 else hb)
     active_admins = [u for u in users.json() if u["role"] == "admin" and u["active"]]
     assert len(active_admins) == 1
+
+
+@pytest.mark.postgres
+def test_demotion_waits_while_another_transaction_holds_the_admin_rows(postgres_env):
+    """決まった順序で、確かめる（上の、同時実行の検査は、競合が、毎回は、起きないため、取りこぼす）。
+
+    別の取引が、**変更の対象ではない**管理者の行を、ロックしている間も、管理者の変更は、**待たされる**
+    （有効な管理者の全員を、ロックして、数えるため）。ロック（FOR UPDATE）が、なければ、待たずに、すぐ、終わる。
+    変更の対象の行は、ロックしない（対象を、ロックしていると、更新が、待たされて、ロックの有無が、区別できない）。
+    """
+    from sqlalchemy import select
+
+    from app.models import User
+    from app.services import user_service
+
+    env = postgres_env
+    a, b, c = (env.create_user("admin", n) for n in ("lock-a", "lock-b", "lock-c"))
+    finished = threading.Event()
+    result: list[object] = []
+
+    def demote_b():
+        with env.ctx.session_factory() as db:
+            actor = db.get(User, a["id"])
+            result.append(user_service.update_user(db, actor, b["id"], None, False).active)
+        finished.set()
+
+    with env.ctx.session_factory() as holder:
+        holder.execute(select(User).where(User.id == c["id"]).with_for_update()).all()
+        worker = threading.Thread(target=demote_b)
+        worker.start()
+        assert not finished.wait(timeout=1.5), "ロックを待たずに、変更が終わった（FOR UPDATE がない）"
+        holder.commit()  # ロックを、手放す
+    assert finished.wait(timeout=10), "ロックを手放しても、変更が、終わらない"
+    worker.join()
+    assert result == [False]
