@@ -32,6 +32,7 @@ erDiagram
         int assignee_id FK
         datetime created_at
         datetime updated_at
+        datetime resolved_at
         datetime closed_at
     }
     comments {
@@ -109,6 +110,7 @@ erDiagram
 | `assignee_id` | 整数 | — | 外部キー（users）。**未割当は、空**。担当者・管理者だけ（I7）|
 | `created_at` | 日時 | ○ | |
 | `updated_at` | 日時 | ○ | |
+| `resolved_at` | 日時 | — | **解決になった日時**。**自動クローズの起点**（解決から 7 日）。**再依頼・戻しで、空**（決定 0015）|
 | `closed_at` | 日時 | — | クローズの日時。**保持期間（3 年）の起点**（I8）|
 
 ### comments
@@ -151,7 +153,7 @@ erDiagram
 | 項目 | 論理型 | 必須 | 制約・意味 |
 |---|---|---|---|
 | `id` | 整数 | ○ | 主キー |
-| `actor_id` | 整数 | ○ | 外部キー（users）。**誰が** |
+| `actor_id` | 整数 | — | 外部キー（users）。**誰が**。**空 ＝ システムの実行**（自動クローズ。決定 0017）|
 | `action` | 文字列 | ○ | **何を**（create_ticket、change_status、assign、approve_draft、change_role など）|
 | `target_type` | 文字列 | ○ | 対象の種類 |
 | `target_id` | 整数 | ○ | 対象の ID |

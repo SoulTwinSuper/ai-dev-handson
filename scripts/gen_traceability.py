@@ -1,8 +1,8 @@
 """要件定義書の要件 ID を読み、追跡表（docs/requirements/traceability.md）を作る・更新する。
 
 - 新しい要件 ID の行を、追加する（既存の行は、変更しない）。
-- 「設計」の列は、概念設計（docs/concept/）・基本設計（docs/basic-design/）が参照している
-  要件 ID から、自動で更新する。空、または「概念:」「基本:」で始まる時だけ
+- 「設計」の列は、概念設計・基本設計・詳細設計が参照している
+  要件 ID から、自動で更新する。空、または「概念:」「基本:」「詳細:」で始まる時だけ
   （手で書いた内容は、守る）。
 標準ライブラリだけで動く。
 使い方: python scripts/gen_traceability.py
@@ -15,6 +15,7 @@ SRC = ROOT / "docs" / "requirements" / "要件定義書.md"
 DST = ROOT / "docs" / "requirements" / "traceability.md"
 CONCEPT = ROOT / "docs" / "concept"
 BASIC = ROOT / "docs" / "basic-design"
+DETAIL = ROOT / "docs" / "detail-design"
 ID_RE = re.compile(r"\b(?:REQ|NFR)-[A-Z]+-\d{3}\b")
 HEAD = "| 要件 ID | 要件名 | 優先度 | 設計 | 実装 | テスト |\n|---|---|---|---|---|---|\n"
 BLOCK = r"^#### ((?:REQ|NFR)-[A-Z]+-\d{3}) (.+?)\n(.*?)(?=^#### |^## |\Z)"
@@ -45,13 +46,16 @@ def design_refs() -> dict[str, str]:
     """設計の列の、自動生成の値。「概念: …／基本: …」の形（ID → 文字列）。"""
     concept = refs_in(CONCEPT, (".md",))
     basic = refs_in(BASIC, (".md", ".yaml"))
+    detail = refs_in(DETAIL, (".md",))
     out: dict[str, str] = {}
-    for rid in set(concept) | set(basic):
+    for rid in set(concept) | set(basic) | set(detail):
         parts = []
         if rid in concept:
             parts.append("概念: " + "、".join(concept[rid]))
         if rid in basic:
             parts.append("基本: " + "、".join(basic[rid]))
+        if rid in detail:
+            parts.append("詳細: " + "、".join(detail[rid]))
         out[rid] = "／".join(parts)
     return out
 
@@ -65,7 +69,7 @@ def refresh_design_column(text: str, refs: dict[str, str]) -> str:
         if m:
             cells = line.split("|")
             design = cells[4].strip()
-            if design == "" or design.startswith(("概念:", "基本:")):
+            if design == "" or design.startswith(("概念:", "基本:", "詳細:")):
                 value = refs.get(m.group(1), "")
                 cells[4] = f" {value} " if value else " "
                 line = "|".join(cells)

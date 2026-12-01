@@ -46,3 +46,9 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0012](decisions/0012-api-conventions.md) | API は、REST・JSON（snake_case）・共通のエラー形式 | 2026-12-03 |
 | [0013](decisions/0013-pagination-by-page-number.md) | 一覧は、ページ番号方式（1 ページ 20 件）| 2026-12-03 |
 | [0014](decisions/0014-login-lockout-429.md) | 連続したログインの失敗は、15 分のロックと 429 | 2026-12-03 |
+| [0015](decisions/0015-resolved-at-column.md) | 問い合わせに、解決日時（resolved_at）を持たせる | 2026-12-04 |
+| [0016](decisions/0016-reopen-by-comment.md) | 再依頼は、解決後の、依頼者のコメントで表す | 2026-12-04 |
+| [0017](decisions/0017-system-actor-is-null.md) | システム実行の監査ログは、実行者を空にする | 2026-12-04 |
+| [0018](decisions/0018-conditional-update-for-approval.md) | 承認の二重実行は、条件付き更新で防ぐ | 2026-12-04 |
+| [0019](decisions/0019-structured-logs-with-correlation-id.md) | ログは、構造化にし、相関 ID を付け、機密を出さない | 2026-12-04 |
+| [0020](decisions/0020-notification-in-background-no-persistence.md) | 通知は、コミット後にバックグラウンドで送る | 2026-12-04 |
