@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Any, cast
 
 from sqlalchemy import DateTime, create_engine
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import CursorResult, Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.types import TypeDecorator
@@ -67,3 +68,8 @@ def session_scope(factory: sessionmaker[Session]) -> Iterator[Session]:
         raise
     finally:
         db.close()
+
+
+def affected_rows(result: Any) -> int:
+    """UPDATE・DELETE の、更新件数。条件付き更新で、「他の人が先に更新した（0 件）」を、見分ける（決定 0018）。"""
+    return cast(CursorResult[Any], result).rowcount

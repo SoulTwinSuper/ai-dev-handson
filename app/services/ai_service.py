@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.adapters.ai import AiAdapterError, AiRequest, mask_pii, validate_output
 from app.adapters.mail import MailMessage
 from app.context import AppContext
+from app.db import affected_rows
 from app.errors import Conflict, Forbidden, NotFound, UpstreamFailed
 from app.logging_setup import log_event
 from app.models import AiDraft, Comment, Ticket, User
@@ -103,7 +104,7 @@ def approve_ai_draft(
         .where(AiDraft.id == draft.id, AiDraft.approved_at.is_(None))
         .values(final_text=final_text, approved_by=user.id, approved_at=now)
     )
-    if result.rowcount != 1:
+    if affected_rows(result) != 1:
         db.rollback()
         raise Conflict("この回答案は、既に、承認されています")
 
@@ -113,7 +114,7 @@ def approve_ai_draft(
         .where(Ticket.id == ticket.id, Ticket.status == IN_PROGRESS)
         .values(status=RESOLVED, resolved_at=now, updated_at=now)
     )
-    if state.rowcount != 1:
+    if affected_rows(state) != 1:
         db.rollback()
         raise Conflict("他の操作で、状態が、変わりました。最新の状態を、確認してください")
     audit.record(db, user, "approve_draft", "ai_draft", draft.id)

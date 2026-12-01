@@ -29,7 +29,7 @@ def ticket_counts(db: Session, actor: User, created_from: date, created_to: date
 
     def grouped(column, universe):
         rows = db.execute(select(column, func.count()).where(*in_range).group_by(column)).all()
-        counts = dict(rows)
+        counts: dict[str, int] = {str(k): int(n) for k, n in rows}
         return {key.value: int(counts.get(key.value, 0)) for key in universe}
 
     return {

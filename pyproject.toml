@@ -10,6 +10,14 @@ select = ["E", "F", "I", "B"]
 # FastAPI の Depends()・Query() は、引数の既定値に書くのが、標準の書き方
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File", "fastapi.UploadFile"]
 
+[tool.mypy]
+python_version = "3.12"
+files = ["app"]
+plugins = []
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

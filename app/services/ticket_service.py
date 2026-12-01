@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.adapters.mail import MailMessage
 from app.context import AppContext
+from app.db import affected_rows
 from app.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models import (
     Attachment,
@@ -158,7 +159,7 @@ def _conditional_status_update(
         .where(Ticket.id == ticket.id, Ticket.status == expected)
         .values(**new_values)
     )
-    if result.rowcount != 1:
+    if affected_rows(result) != 1:
         db.rollback()
         raise Conflict("他の操作で、状態が、変わりました。最新の状態を、確認してください")
     db.refresh(ticket)

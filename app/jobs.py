@@ -8,6 +8,7 @@ from datetime import timedelta
 from sqlalchemy import select, update
 
 from app.context import AppContext
+from app.db import affected_rows
 from app.logging_setup import log_event
 from app.models import Ticket
 from app.services import audit
@@ -41,7 +42,7 @@ def auto_close(ctx: AppContext) -> int:
                 )
                 .values(status=CLOSED, closed_at=now, updated_at=now)
             )
-            if result.rowcount == 1:
+            if affected_rows(result) == 1:
                 audit.record(db, None, "system_auto_close", "ticket", ticket_id)
                 closed += 1
         db.commit()

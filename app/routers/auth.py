@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app import schemas
 from app.context import AppContext
 from app.deps import get_ctx, get_db
+from app.models import Role
 from app.services import auth_service
 
 router = APIRouter(tags=["auth"])
@@ -31,5 +32,5 @@ def login(
 ):
     token, role = auth_service.authenticate(ctx, db, body.email, body.password)
     return schemas.Token(
-        access_token=token, expires_in=ctx.settings.token_ttl_seconds, role=role
+        access_token=token, expires_in=ctx.settings.token_ttl_seconds, role=Role(role)
     )
