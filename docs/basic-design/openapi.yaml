@@ -117,9 +117,11 @@ paths:
           schema: {$ref: "#/components/schemas/Category"}
         - name: created_from
           in: query
+          description: 作成日の開始（日本時間の日付。この日の 0 時以降）
           schema: {type: string, format: date}
         - name: created_to
           in: query
+          description: 作成日の終了（日本時間の日付。この日を含む）
           schema: {type: string, format: date}
         - name: page
           in: query
@@ -244,6 +246,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -273,6 +277,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -307,6 +313,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -409,10 +417,12 @@ paths:
         - name: created_from
           in: query
           required: true
+          description: 作成日の開始（日本時間の日付。この日の 0 時以降）
           schema: {type: string, format: date}
         - name: created_to
           in: query
           required: true
+          description: 作成日の終了（日本時間の日付。この日を含む）
           schema: {type: string, format: date}
       responses:
         "200":
@@ -569,7 +579,7 @@ components:
       required: [email, password]
       properties:
         email: {type: string, format: email}
-        password: {type: string, minLength: 12}
+        password: {type: string, minLength: 12, maxLength: 128}
 
     LoginRequest:
       type: object

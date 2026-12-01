@@ -52,3 +52,9 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0018](decisions/0018-conditional-update-for-approval.md) | 承認の二重実行は、条件付き更新で防ぐ | 2026-12-04 |
 | [0019](decisions/0019-structured-logs-with-correlation-id.md) | ログは、構造化にし、相関 ID を付け、機密を出さない | 2026-12-04 |
 | [0020](decisions/0020-notification-in-background-no-persistence.md) | 通知は、コミット後にバックグラウンドで送る | 2026-12-04 |
+| [0021](decisions/0021-initial-admin-by-command.md) | 最初の管理者は、運用コマンドで作る | 2026-12-05 |
+| [0022](decisions/0022-closed-ticket-rejects-all-operations.md) | クローズ済みへの書き込みは、全て拒否（409）| 2026-12-05 |
+| [0023](decisions/0023-failed-login-count-for-unknown-email.md) | 存在しないメールの失敗の回数は、メモリで数える | 2026-12-05 |
+| [0024](decisions/0024-required-settings-fail-fast.md) | 必須の設定がない時は、起動に失敗する | 2026-12-05 |
+| [0025](decisions/0025-dates-are-japan-time-in-queries.md) | 期間（日付）は、日本時間の日付として解釈 | 2026-12-05 |
+| [0026](decisions/0026-password-length-and-prehash.md) | パスワードは 12〜128 文字、SHA-256 を通してから bcrypt | 2026-12-05 |
