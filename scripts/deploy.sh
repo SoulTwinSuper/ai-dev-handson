@@ -23,7 +23,8 @@ HISTORY="$ROOT/deploy/DEPLOY_HISTORY.log"
 log() { echo "[$(date '+%F %T')] $*"; }
 record() { mkdir -p "$(dirname "$HISTORY")"; echo "$(date '+%F %T') | $1 | $2 -> $3 | $4" >> "$HISTORY"; }
 
-previous="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+# 「前の状態」は、最初の実行（古い版のスクリプト）が、記録し、やり直しの実行（新しい版のスクリプト）に、渡す
+previous="${DEPLOY_PREVIOUS:-$(git rev-parse --short HEAD 2>/dev/null || echo unknown)}"
 
 # ① 事前の確認 -------------------------------------------------------------
 [ -f .env ] || { log "NG: .env がない（.env.example を、コピーして、値を設定する）"; exit 2; }
@@ -41,6 +42,13 @@ log "前の状態: $previous。取得する参照: $REF"
 git fetch --tags --quiet 2>/dev/null || true
 git checkout --quiet "$REF" || { log "NG: $REF を取得できない"; exit 2; }
 current="$(git rev-parse --short HEAD)"
+
+# 取得した版には、新しい版の、反映のスクリプトが、含まれる。**新しい版の手順で、反映する**
+# （古い版の手順のままだと、新しい手順（事前のバックアップなど）が、その反映には、効かない。#020）
+if [ -z "${DEPLOY_REEXECED:-}" ]; then
+  log "取得した版の、反映のスクリプトで、やり直す"
+  DEPLOY_REEXECED=1 DEPLOY_PREVIOUS="$previous" exec "$ROOT/scripts/deploy.sh" "$REF"
+fi
 
 # ②' データベースの構造が変わる時は、反映の前に、バックアップを取る（構造の変更は、アプリだけ戻しても、戻らない）
 if [ "$previous" != "unknown" ] && ! git diff --quiet "$previous" "$current" -- migrations 2>/dev/null \

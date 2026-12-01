@@ -43,6 +43,7 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [017](issues/017-backup-script-direct-mode-wrong-format.md) | バックアップのスクリプトが、形式の指定の誤りで、自分で失敗を報告した | 2026-12-05 |
 | [018](issues/018-deadlock-during-online-migration.md) | 書き込みを止めない構造の変更でも、まれに書き込みが 1 件失敗した | 2026-12-05 |
 | [019](issues/019-restrictive-umask-made-image-files-unreadable.md) | サーバーの umask が厳しいと、コンテナの中で、アプリが読めない | 2026-12-05 |
+| [020](issues/020-new-deploy-steps-do-not-apply-to-the-deploy-that-brings-them.md) | 新しい反映の手順は、それを持ち込む反映には効かない | 2026-12-05 |
 
 ### 決定の記録（`decisions/`）
 

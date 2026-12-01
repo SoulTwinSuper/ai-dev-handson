@@ -206,6 +206,13 @@ def test_deploy_script_uses_both_compose_files_and_can_roll_back():
         assert step in script or step == "chmod" and "600" in script, f"deploy.sh に、{step} がない"
 
 
+def test_deploy_script_re_executes_the_fetched_version_of_itself():
+    """取得した版の手順（事前のバックアップなど）で、反映する。古い版の手順のままだと、新しい手順は、その反映に、効かない（#020）。"""
+    script = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+    assert "DEPLOY_REEXECED" in script and "DEPLOY_PREVIOUS" in script and 'exec "$ROOT/scripts/deploy.sh"' in script
+    assert "backup_db.sh" in script and "migrations" in script  # 構造の変更を含む時の、事前のバックアップ
+
+
 @pytest.mark.skipif(shutil.which("bash") is None, reason="bash がない")
 @pytest.mark.parametrize("name", ["deploy.sh", "smoke.sh", "disk_check.sh", "backup_db.sh", "gen_selfsigned_cert.sh"])
 def test_shell_scripts_have_valid_syntax(name):
