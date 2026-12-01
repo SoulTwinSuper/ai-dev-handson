@@ -107,3 +107,10 @@ def test_every_must_requirement_is_covered_by_concept_design():
         referenced |= set(ID_PATTERN.findall(p.read_text(encoding="utf-8")))
     missing = [r for r in musts if r not in referenced]
     assert not missing, f"概念設計で参照されていない Must: {missing}"
+
+
+def test_decisions_have_status_and_related_requirements():
+    for p in DECISIONS.glob("0*.md"):
+        t = p.read_text(encoding="utf-8")
+        assert "**状態**" in t, f"{p.name}: 状態がない"
+        assert "**関連する要件**" in t, f"{p.name}: 関連する要件がない"
