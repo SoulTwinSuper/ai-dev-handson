@@ -80,6 +80,7 @@ def create_app(
             )
             reset_correlation_id(token)
 
+    # NFR-OPS-003: 外形監視が、見に来る
     @app.get("/health", operation_id="getHealth", tags=["system"], response_model=schemas.Health)
     def health():
         """生きているかの確認。外形監視が、この URL を見る。"""

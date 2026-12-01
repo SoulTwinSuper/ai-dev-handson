@@ -1,4 +1,4 @@
-"""REQ-AI-001〜005・REQ-NTF-001・002 の、受入基準。"""
+"""REQ-AI-001〜005・REQ-NTF-001・REQ-NTF-002 の、受入基準。"""
 import pytest
 
 from app.adapters.ai import AiRequest, MockAiAdapter, mask_pii
@@ -106,7 +106,7 @@ def test_no_similar_ticket_gives_an_empty_list(env, requester, agent):
     assert create_draft(env, agent, t["id"]).json()["similar_ticket_ids"] == []
 
 
-# --- REQ-AI-002・003 承認 ---
+# --- REQ-AI-002・REQ-AI-003 承認 ---
 def test_approval_adds_final_text_as_comment_and_resolves(env, requester, agent):
     t = in_progress_ticket(env, requester, agent)
     draft = create_draft(env, agent, t["id"]).json()
@@ -179,7 +179,7 @@ def test_unedited_approval_can_be_told_from_edited(env, requester, agent):
     assert approved["final_text"] == approved["draft_text"]
 
 
-# --- REQ-NTF-001・002 通知（コミット後・失敗しても本体は成功）---
+# --- REQ-NTF-001・REQ-NTF-002 通知（コミット後・失敗しても本体は成功）---
 def test_notification_after_resolution_goes_to_requester(env, requester, agent):
     t = in_progress_ticket(env, requester, agent)
     env.mail.sent.clear()

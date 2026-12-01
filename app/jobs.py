@@ -1,4 +1,4 @@
-"""バッチ（機能一覧・処理詳細: auto_close）。冪等（再実行しても、同じ結果）。"""
+"""バッチ（REQ-TKT-008。機能一覧・処理詳細: auto_close）。冪等（再実行しても、同じ結果）。"""
 from __future__ import annotations
 
 import logging

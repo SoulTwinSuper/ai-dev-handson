@@ -1,4 +1,4 @@
-"""設定（決定 0024）: 必須の設定がない時は、起動に失敗する。値は、メッセージに出さない。"""
+"""設定（NFR-SEC-003。決定 0024）: 必須の設定がない時は、起動に失敗する。値は、メッセージに出さない。"""
 import pytest
 
 from app.config import ConfigError, load_settings

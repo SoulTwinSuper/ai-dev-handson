@@ -1,4 +1,4 @@
-"""REQ-ADM-001・002・REQ-AUD-001・002・REQ-RPT-001 と、自動クローズ（REQ-TKT-008）の、受入基準。"""
+"""REQ-ADM-001・REQ-ADM-002・REQ-AUD-001・REQ-AUD-002・REQ-RPT-001 と、自動クローズ（REQ-TKT-008）の、受入基準。"""
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -86,7 +86,7 @@ def test_cli_does_not_accept_the_password_as_an_argument():
         main(["create-admin", "--email", "a@example.com", "--password", "secret-secret-1"])
 
 
-# --- REQ-AUD-001・002 監査ログ ---
+# --- REQ-AUD-001・REQ-AUD-002 監査ログ ---
 def test_audit_log_has_actor_time_action_and_target_and_no_secrets(env, requester, agent, admin):
     t = env.create_ticket(requester)
     set_status(env, agent, t["id"], "in_progress")

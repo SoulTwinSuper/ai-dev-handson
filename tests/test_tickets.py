@@ -1,4 +1,4 @@
-"""REQ-TKT-001〜008・REQ-SRCH-001・002 と、状態遷移表（決定 0015・0016・0022）の、受入基準。"""
+"""REQ-TKT-001〜008・REQ-SRCH-001・REQ-SRCH-002 と、状態遷移表（決定 0015・0016・0022）の、受入基準。"""
 import pytest
 
 from tests.conftest import PASSWORD  # noqa: F401
@@ -53,7 +53,7 @@ def test_creating_ticket_writes_audit_log(env, requester, admin):
     assert any(i["action"] == "create_ticket" and i["target_id"] == t["id"] for i in logs)
 
 
-# --- REQ-TKT-002・003 一覧と詳細（REQ-AUTH-003: 他人の問い合わせは、404）---
+# --- REQ-TKT-002・REQ-TKT-003 一覧と詳細（REQ-AUTH-003: 他人の問い合わせは、404）---
 def test_requester_sees_only_own_tickets(env, requester):
     other = env.create_user("requester", "other")
     mine = env.create_ticket(requester)
@@ -280,7 +280,7 @@ def test_attachment_filename_cannot_escape_the_directory(env, requester, tmp_pat
     assert all(p.parent == tmp_path for p in tmp_path.iterdir())
 
 
-# --- REQ-SRCH-001・002 検索と絞り込み ---
+# --- REQ-SRCH-001・REQ-SRCH-002 検索と絞り込み ---
 def test_search_matches_title_or_body_partially_and_only_own_for_requester(env, requester, agent):
     other = env.create_user("requester", "other")
     env.create_ticket(requester, title="VPN に、つながりません", body="自宅から")

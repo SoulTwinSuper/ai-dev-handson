@@ -1,4 +1,4 @@
-"""ログ（ログ設計・決定 0019）: 構造化（1 行 1 件の JSON）、相関 ID、機密を出さない。"""
+"""ログ（NFR-OPS-001。ログ設計・決定 0019）: 構造化（1 行 1 件の JSON）、相関 ID、機密を出さない。"""
 from __future__ import annotations
 
 import contextvars

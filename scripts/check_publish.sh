@@ -12,7 +12,7 @@ echo "== 1. IP アドレス（127.0.0.1 と 0.0.0.0 は、確認の上、許容�
 git grep -nIE '[0-9]{1,3}(\.[0-9]{1,3}){3}' $revs -- . ':!scripts/check_publish.sh' | grep -vE '127\.0\.0\.1|0\.0\.0\.0' && status=1
 
 echo "== 2. 鍵・トークンの典型"
-git grep -nIE 'ghp_|sk-[A-Za-z0-9]|AKIA|BEGIN (RSA|OPENSSH|PRIVATE)' $revs -- . ':!scripts/check_publish.sh' && status=1
+git grep -nIE 'ghp_|(^|[^A-Za-z0-9])sk-[A-Za-z0-9]{8,}|AKIA|BEGIN (RSA|OPENSSH|PRIVATE)' $revs -- . ':!scripts/check_publish.sh' && status=1
 
 echo "== 3. 個人のパス・指定した語"
 git grep -nIE "C:\\Users\\|${EXTRA}" $revs -- . ':!scripts/check_publish.sh' && status=1

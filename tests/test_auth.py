@@ -52,6 +52,7 @@ def test_japanese_password_can_register_and_login(env):
 
 
 def test_password_is_stored_as_hash(env):
+    """NFR-SEC-001: パスワードは、平文で、保存しない（bcrypt）。"""
     register(env)
     from sqlalchemy import select
 

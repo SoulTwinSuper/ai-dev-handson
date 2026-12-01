@@ -1,3 +1,4 @@
+"""NFR-OPS-003: 外形監視が、見に来る /health。"""
 from app.config import APP_VERSION
 
 
