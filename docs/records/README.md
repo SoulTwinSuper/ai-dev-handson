@@ -27,6 +27,10 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [001](issues/001-commit-author-email.md) | コミットの作者情報に、個人のメールアドレスが入っていた | 2026-11-29 |
 | [002](issues/002-port-conflict.md) | 確認環境で、既定のポートが、別のシステムと重なった | 2026-11-29 |
 | [003](issues/003-pytest-cannot-import-app.md) | CI で、pytest が、アプリのモジュールを見つけられなかった | 2026-12-01 |
+| [004](issues/004-bcrypt-72-byte-limit.md) | 日本語の長いパスワードで、登録が、500 エラーになった | 2026-12-05 |
+| [005](issues/005-error-log-lost-correlation-id.md) | エラーの時だけ、ログの相関 ID が、「-」になった | 2026-12-05 |
+| [006](issues/006-requirement-id-ranges-hide-tests.md) | 要件 ID の略記が、追跡表から、テストを、隠した | 2026-12-05 |
+| [007](issues/007-concurrency-test-could-not-fail.md) | 競合のテストが、ロックを外しても、通っていた | 2026-12-05 |
 
 ### 決定の記録（`decisions/`）
 
