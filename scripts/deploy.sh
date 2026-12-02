@@ -23,6 +23,17 @@ HISTORY="$ROOT/deploy/DEPLOY_HISTORY.log"
 log() { echo "[$(date '+%F %T')] $*"; }
 record() { mkdir -p "$(dirname "$HISTORY")"; echo "$(date '+%F %T') | $1 | $2 -> $3 | $4" >> "$HISTORY"; }
 
+# 同時に、2 つの反映を、実行しない（片方の巻き戻しと、もう片方の起動が、衝突し、「戻すのにも、失敗した」になる。#031）。
+# ロックは、やり直し（exec）の後も、引き継がれる（開いたままの、ファイル記述子）。flock がない環境では、警告のみ
+if [ -z "${DEPLOY_REEXECED:-}" ]; then
+  if command -v flock >/dev/null 2>&1; then
+    exec 9>"$ROOT/.deploy.lock"
+    flock -n 9 || { log "NG: 別の反映が、実行中（.deploy.lock）。終わってから、やり直す"; exit 3; }
+  else
+    log "WARN: flock がない。同時に、2 つの反映を、実行しないこと"
+  fi
+fi
+
 # 「前の状態」は、最初の実行（古い版のスクリプト）が、記録し、やり直しの実行（新しい版のスクリプト）に、渡す
 previous="${DEPLOY_PREVIOUS:-$(git rev-parse --short HEAD 2>/dev/null || echo unknown)}"
 

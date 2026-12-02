@@ -23,3 +23,5 @@ data/
 *.enc
 .coverage
 .mypy_cache/
+# 反映の、同時実行の、ロック（scripts/deploy.sh）
+.deploy.lock

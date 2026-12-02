@@ -54,6 +54,7 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [028](issues/028-failed-precheck-left-code-ahead-of-containers.md) | 反映が、事前の確認で失敗すると、コードだけが、新しい版に、進んだ状態が、残った | 2026-12-02 |
 | [029](issues/029-development-setting-leaked-into-production.md) | 開発用の compose の「API の文書を、公開する」設定が、重ねて使う、本番にも、漏れた | 2026-12-02 |
 | [030](issues/030-smoke-script-pipefail-with-grep-q.md) | 動作の確認（smoke）の、スクリプト自身が、誤って、「拒否されていない」と、判定した | 2026-12-02 |
+| [031](issues/031-two-deploys-at-once-broke-the-rollback.md) | 同時に、2 つの反映を、実行すると、巻き戻しが、失敗した | 2026-12-02 |
 
 ### 決定の記録（`decisions/`）
 

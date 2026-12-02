@@ -263,3 +263,12 @@ def test_smoke_does_not_combine_pipefail_with_grep_q_on_commands_that_keep_writi
     assert "pipefail" in smoke
     assert 'dbx "$sql" |' not in smoke and 'dbx "$sql"|' not in smoke
 
+
+def test_deploy_refuses_to_run_twice_at_the_same_time_and_keeps_the_lock_across_the_reexec():
+    """同時に、2 つの反映を、実行しない（#031）。やり直し（exec）の後も、ロックは、開いたまま、引き継がれる。"""
+    script = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+    lock = script[script.index("exec 9>"):script.index("# 「前の状態」")]
+    assert 'flock -n 9' in lock and "exit 3" in lock
+    assert 'if [ -z "${DEPLOY_REEXECED:-}" ]' in script[script.index("同時に、2 つの反映"):]  # やり直しでは、取り直さない
+    assert ".deploy.lock" in (ROOT / ".gitignore").read_text(encoding="utf-8")
+
