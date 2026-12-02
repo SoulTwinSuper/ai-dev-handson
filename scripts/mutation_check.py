@@ -187,7 +187,7 @@ def run_tests(workdir: Path, postgres: bool) -> tuple[bool, str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", default="")
+    parser.add_argument("--only", default="", help="誤りの名前の一部（カンマ区切りで、複数）。一致する物だけ、実行する")
     parser.add_argument("--kind", default="", help="誤りの種類（カンマ区切り）。指定した種類だけ、実行する")
     args = parser.parse_args()
     has_pg = bool(os.environ.get("TEST_DATABASE_URL"))
@@ -212,7 +212,7 @@ def main() -> int:
             return 2
         print("対照（誤りなし）: 全て成功。ここから、誤りを入れる", flush=True)
         for m in MUTATIONS:
-            if args.only and args.only not in m.name:
+            if args.only and not any(part in m.name for part in args.only.split(",")):
                 continue
             if args.kind and m.kind not in args.kind.split(","):
                 continue
