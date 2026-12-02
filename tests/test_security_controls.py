@@ -324,7 +324,9 @@ def test_every_secret_key_written_in_tests_and_scripts_is_one_the_app_accepts():
     # 文字列の、繰り返し（"k" * 31）は、わざと、短い・弱い鍵（拒否の、検査）なので、対象外
     pattern = re.compile(r'"SECRET_KEY":\s*"([^"]+)"(?!\s*\*)')
     checked = 0
-    for path in [*(ROOT / "tests").glob("*.py"), *(ROOT / "scripts").glob("*.py")]:
+    # アプリを、実際に、起動する、補助（わざと、短い・弱い鍵で、拒否を、確かめる、テストは、対象外）
+    starters = ["tests/test_e2e_browser.py", "scripts/perf_check.py", "tests/test_db_operations.py"]
+    for path in [ROOT / name for name in starters]:
         for value in pattern.findall(path.read_text(encoding="utf-8")):
             checked += 1
             assert len(value) >= 32 and secret_key_weakness(value) is None, f"{path.name}: アプリが、拒否する鍵"
