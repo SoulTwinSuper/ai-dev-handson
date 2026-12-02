@@ -51,6 +51,8 @@ class Alert:
 class Summary:
     total_lines: int = 0
     unparsed: int = 0
+    server_lines: int = 0  # サーバー（uvicorn）自身の、文章の行（起動・停止・アクセス）。形式の、乱れでは、ない
+    server_errors: int = 0  # その中の、ERROR・CRITICAL・Traceback
     events: int = 0
     requests: int = 0
     status_classes: dict[str, int] = field(default_factory=dict)
@@ -84,13 +86,25 @@ def parse_ts(value: str) -> datetime | None:
         return None
 
 
+SERVER_LINE = re.compile(r"^(INFO|WARNING|ERROR|CRITICAL|DEBUG):\s")
+
+
 def read_events(lines) -> tuple[list[dict], int, int]:
-    """JSON の行だけを、読む。戻り値: (イベント, 全ての行数, 読めなかった行数)。docker のログの、前置きも、許す。"""
+    """JSON の行だけを、読む。戻り値: (イベント, 全ての行数, 読めなかった行数)。docker のログの、前置きも、許す。
+
+    uvicorn の、自身の行（`INFO:     Started server process` など）は、JSON ではない。**読めない行には、数えない**
+    （数えると、形式の乱れの、誤った、警告が、出る。#035）。ERROR・Traceback は、別に、数える（read_server_errors）。
+    """
     events: list[dict] = []
     total = unparsed = 0
     for raw in lines:
         line = raw.strip()
         if not line:
+            continue
+        server = SERVER_LINE.match(line)
+        if server:
+            if server.group(1) in ("ERROR", "CRITICAL"):
+                events.append({"event": "server.error", "line": line[:200]})  # サーバー自身の、異常（時刻は、ない）
             continue
         total += 1
         start = line.find("{")
@@ -141,6 +155,8 @@ def summarize(events: list[dict], total: int = 0, unparsed: int = 0, since: date
             s.login_failed += 1
         elif name == "auth.locked":
             s.locked += 1
+        elif name == "server.error":
+            s.server_errors += 1
         elif name == "error.unhandled":
             s.unhandled += 1
         elif name == "error.upstream_failed":
@@ -162,6 +178,8 @@ def evaluate(s: Summary, t: dict, now: datetime | None = None) -> list[Alert]:
     alerts: list[Alert] = []
     if s.unhandled >= t["unhandled_error_critical"]:
         alerts.append(Alert("critical", "unhandled", f"想定外のエラーが {s.unhandled} 件（相関 ID で、追う）"))
+    if s.server_errors:
+        alerts.append(Alert("critical", "server_error", f"サーバー（uvicorn）の ERROR が {s.server_errors} 件"))
     if s.requests >= t["min_requests"]:
         rate = s.status_classes.get("5xx", 0) / s.requests
         if rate >= t["error_rate_5xx_critical"]:

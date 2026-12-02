@@ -160,3 +160,27 @@ def test_real_application_logs_are_understood(env, requester, caplog):
     assert summary.requests >= 3 and summary.status_classes.get("2xx", 0) >= 1
     cid = next(e["correlation_id"] for e in events if e["event"] == "auth.login_failed")
     assert ops.trace(events, cid)  # 相関 ID で、同じ要求の、ログを、追える
+
+
+def test_uvicorn_own_lines_are_not_a_format_problem_but_server_errors_are_reported():
+    """実機の、ログには、uvicorn 自身の、文章の行（起動・アクセス）が、混ざる。読めない行に、数えると、誤った警告が、出た（#035）。"""
+    lines = [
+        "INFO:     Started server process [1]",
+        'INFO:     172.20.0.4:59720 - "POST /api/auth/login HTTP/1.0" 401 Unauthorized',
+        request(), request(),
+    ]
+    s, alerts = run(lines)
+    assert s.unparsed == 0 and alerts == []
+    _, bad = run(lines + ["ERROR:    Exception in ASGI application"])
+    assert rules(bad) == {"server_error": "critical"}
+
+
+def test_dockerfile_does_not_double_log_requests_with_the_access_log():
+    """アプリが、要求を、構造化ログに、出す（http.request）。uvicorn の、アクセスログは、重複で、形式も、違う。"""
+    assert "--no-access-log" in (ROOT / "Dockerfile").read_text(encoding="utf-8")
+
+
+def test_every_threshold_is_documented():
+    doc = (ROOT / "docs" / "ops" / "監視の設計.md").read_text(encoding="utf-8")
+    missing = [key for key in T if f"`{key}`" not in doc]
+    assert not missing, f"監視の設計に、ない閾値: {missing}"
