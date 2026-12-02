@@ -54,6 +54,11 @@ if grep -q '^POSTGRES_PASSWORD=change-me' .env; then log "NG: POSTGRES_PASSWORD 
 if [ "$(grep -E '^(POSTGRES_PASSWORD|SECRET_KEY|APP_DB_PASSWORD|AUDIT_CHAIN_KEY)=.' .env | cut -d= -f2- | sort | uniq -d | wc -l)" != "0" ]; then
   log "NG: .env の、認証情報に、同じ値が、使われている（別々の、ランダムな値にする）"; exit 2
 fi
+# 推測されやすい・短い値（サンプルの鍵・繰り返し）は、**起動の前**に、止める。起動してから、アプリが、拒否して、落ちると、
+# 反映が、失敗し、巻き戻しても、同じ .env のため、前の版も、落ちる（#032）。python3 がなければ、省く（アプリの、起動の検査が、残る）
+if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/scripts/check_env_strength.py" ]; then
+  python3 "$ROOT/scripts/check_env_strength.py" .env || { log "NG: .env の、認証情報が、弱い（上の、NG の行）"; exit 2; }
+fi
 # 封印の鍵がないと、監査ログの改ざんを、検知できない（反映は、止めない。警告のみ）
 grep -q "^AUDIT_CHAIN_KEY=.\{32,\}" .env || log "WARN: AUDIT_CHAIN_KEY がない（監査ログの改ざん検知が、動かない。docs/security/監査ログの改ざん検知.md）"
 [ -f deploy/certs/fullchain.pem ] && [ -f deploy/certs/privkey.pem ] || { log "NG: 証明書がない（scripts/gen_selfsigned_cert.sh）"; exit 2; }

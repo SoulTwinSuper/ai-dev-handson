@@ -183,3 +183,19 @@ def test_the_whole_application_works_with_the_restricted_role(stack, monkeypatch
 def test_roles_cannot_be_applied_with_a_dangerous_name():
     with pytest.raises(RoleError):
         apply_roles(create_engine("postgresql+psycopg://x@localhost/none"), 'a"; DROP TABLE x; --', "p" * 20)
+
+
+@pytest.mark.postgres
+def test_reapplying_removes_privileges_that_were_granted_by_hand(stack):
+    """過去に、手で、与えた権限（緊急の、対応の、名残）が、残らない。適用は、いったん、全て、外してから、与える。"""
+    owner, app_engine, _ = stack
+    with owner.begin() as conn:
+        conn.execute(text(f"GRANT DELETE, UPDATE ON audit_logs TO {APP_ROLE}"))
+        conn.execute(text(f"GRANT DELETE ON users TO {APP_ROLE}"))
+    with app_engine.begin() as conn:  # 手で、与えたので、今は、できてしまう（前提の確認）
+        conn.execute(text("UPDATE audit_logs SET action = action"))
+    apply_roles(owner, APP_ROLE, APP_PASSWORD)
+    for statement in ("DELETE FROM audit_logs", "UPDATE audit_logs SET action = action", "DELETE FROM users"):
+        with pytest.raises(DBAPIError), app_engine.begin() as conn:
+            conn.execute(text(statement))
+

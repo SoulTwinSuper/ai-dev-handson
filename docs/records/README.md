@@ -48,13 +48,14 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [022](issues/022-sample-env-values-could-sign-tokens.md) | `.env.example` を、そのまま、コピーしても、起動し、署名の鍵が、公開された値になった | 2026-12-02 |
 | [023](issues/023-weak-passwords-were-accepted.md) | 推測されやすい、パスワードが、登録できた（管理者の、作成も） | 2026-12-02 |
 | [024](issues/024-backups-and-keys-could-be-committed.md) | データベースのバックアップ・鍵・添付が、誤って、コミットできる状態だった | 2026-12-02 |
-| [025](issues/025-the-secret-scanner-had-holes-and-noise.md) | 認証情報の、検査道具を、検査したら、見逃し 3 件と、数百件の、誤検出が、見つかった | 2026-12-02 |
+| [025](issues/025-the-secret-scanner-had-holes-and-noise.md) | 認証情報の、検査道具を、検査したら、見逃し 1 件・誤検出 1 件・テストデータの誤り 1 件、と、多数の、ノイズが、見つかった | 2026-12-02 |
 | [026](issues/026-frontend-dev-dependencies-had-critical-vulnerabilities.md) | 画面の、開発用の依存に、重大な脆弱性が、6 件（critical 2・high 1）あった | 2026-12-02 |
 | [027](issues/027-sealing-audit-logs-on-write-would-deadlock.md) | 監査ログの、封印を、書き込みの時に、行う設計は、デッドロックを、起こす（設計の段階で、気づいた） | 2026-12-02 |
 | [028](issues/028-failed-precheck-left-code-ahead-of-containers.md) | 反映が、事前の確認で失敗すると、コードだけが、新しい版に、進んだ状態が、残った | 2026-12-02 |
 | [029](issues/029-development-setting-leaked-into-production.md) | 開発用の compose の「API の文書を、公開する」設定が、重ねて使う、本番にも、漏れた | 2026-12-02 |
 | [030](issues/030-smoke-script-pipefail-with-grep-q.md) | 動作の確認（smoke）の、スクリプト自身が、誤って、「拒否されていない」と、判定した | 2026-12-02 |
 | [031](issues/031-two-deploys-at-once-broke-the-rollback.md) | 同時に、2 つの反映を、実行すると、巻き戻しが、失敗した | 2026-12-02 |
+| [032](issues/032-weak-secret-in-env-took-the-service-down-and-rollback-could-not-help.md) | 弱い署名の鍵を、`.env` に書いて反映すると、起動に失敗し、巻き戻しても、戻らなかった | 2026-12-02 |
 
 ### 決定の記録（`decisions/`）
 

@@ -226,3 +226,67 @@ def test_the_smoke_test_attacks_the_public_surface():
     smoke = (ROOT / "scripts" / "smoke.sh").read_text(encoding="utf-8")
     for needle in ("/openapi.json", "no-store", "--tls-max 1.1", "429", "DROP TABLE tickets", "Server ヘッダ"):
         assert needle in smoke, needle
+
+
+# ---------- 反映の前の、.env の強さの検査（問題 #032）----------
+
+
+def _load_checker():
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location("check_env_strength", ROOT / "scripts" / "check_env_strength.py")
+    module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    sys.modules["check_env_strength"] = module
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    return module
+
+
+GOOD_ENV = {
+    "SECRET_KEY": "c4a81f3b9e6d2057b8e1a3c5d7f9b2e4a6c8d0f1b3e5a7c9d1f3b5e7a9c1d3f5",
+    "APP_DB_PASSWORD": "7b3e9a5c1d8f4062e9b7a1c3d5f8e2a6",
+    "AUDIT_CHAIN_KEY": "9d2f7a1c4e8b3056a7d9c1e2f4b8a3d5e7f9a1c3b5d7e9f1a3c5b7d9e1f3a5c7",
+}
+
+
+def test_env_strength_check_accepts_generated_values_and_refuses_weak_ones(tmp_path):
+    checker = _load_checker()
+    assert checker.problems(GOOD_ENV) == []
+    sample = (ROOT / ".env.example").read_text(encoding="utf-8")
+    assert any(line.startswith("SECRET_KEY=") for line in sample.splitlines())
+    weak = dict(GOOD_ENV, SECRET_KEY="replace-with-a-long-random-string-of-32-chars-or-more", APP_DB_PASSWORD="short")
+    found = checker.problems(weak)
+    assert len(found) == 2 and "SECRET_KEY" in found[0] and "APP_DB_PASSWORD" in found[1]
+    assert not any("replace-with" in line or "short" in line for line in found)  # 値は、出さない
+
+
+def test_env_strength_check_reads_the_file_and_checks_previous_keys_and_exit_code(tmp_path, capsys):
+    checker = _load_checker()
+    env = tmp_path / ".env"
+    body = chr(10).join(f"{k}={v}" for k, v in GOOD_ENV.items())
+    env.write_text(f"# コメント{chr(10)}{body}{chr(10)}SECRET_KEY_PREVIOUS={'a' * 40}{chr(10)}", encoding="utf-8")
+    assert checker.main([str(env)]) == 2
+    assert "SECRET_KEY_PREVIOUS" in capsys.readouterr().out
+    env.write_text(body + chr(10), encoding="utf-8")
+    assert checker.main([str(env)]) == 0
+    assert checker.main([str(tmp_path / "missing")]) == 2
+
+
+def test_deploy_runs_the_env_strength_check_before_anything_starts():
+    script = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+    check = script.index("check_env_strength.py")
+    assert check < script.index("git fetch")  # 取得・ビルド・起動の、前
+    assert check < script.index("up --build")
+
+
+def test_the_admin_created_by_the_operator_command_also_needs_a_guessable_free_password(env):
+    """最も強い権限の、アカウント。登録 API と、同じ検査（ミューテーション検査が、検出した穴）。"""
+    from app.cli import create_admin
+    from app.errors import ValidationFailed
+
+    with env.ctx.session_factory() as db:
+        for weak in ("passwordpassword", "aaaaaaaaaaaa", "admin@example.com"):
+            with pytest.raises(ValidationFailed):
+                create_admin(db, "admin@example.com", weak, rounds=4)
+        assert create_admin(db, "admin@example.com", "k7Qx2mVp9RtZ-adm", rounds=4).role == "admin"
+

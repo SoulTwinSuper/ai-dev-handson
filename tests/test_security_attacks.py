@@ -69,6 +69,19 @@ def test_t01_token_with_malformed_subject_is_rejected(env, admin, sub):
     assert env.client.get("/api/users", headers=_bearer(token)).status_code == 401
 
 
+def test_t01_subject_written_in_a_non_canonical_form_is_rejected(env, admin):
+    """int() は、`+1`・` 1 `・`1_0`・全角の数字も、数として、読む。同じ利用者を、別の書き方で、名乗らせない（ミューテーション検査が、検出した穴）。"""
+    uid = str(admin["id"])
+    fullwidth = uid.translate(str.maketrans("0123456789", "０１２３４５６７８９"))
+    arabic = uid.translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
+    now = datetime.now(UTC)
+    for sub in (f"+{uid}", f" {uid} ", f"{uid}{chr(10)}", f"{uid}_", fullwidth, arabic):
+        token = jwt.encode({"sub": sub, "iat": now, "exp": now + timedelta(hours=1)}, SECRET, algorithm="HS256")
+        assert env.client.get("/api/users", headers=_bearer(token)).status_code == 401, repr(sub)
+    ok = jwt.encode({"sub": uid, "iat": now, "exp": now + timedelta(hours=1)}, SECRET, algorithm="HS256")
+    assert env.client.get("/api/users", headers=_bearer(ok)).status_code == 200  # 対: 正しい書き方は、通る
+
+
 def test_t01_expired_token_is_rejected(env, requester):
     now = datetime.now(UTC)  # トークンの期限は、実際の時計で、判定される（テストの時計は、効かない）
     expired = jwt.encode(
