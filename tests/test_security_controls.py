@@ -44,6 +44,16 @@ def test_new_tokens_are_signed_with_the_current_key_only():
         decode_token(token, (OLD,))
 
 
+def test_a_key_id_that_does_not_match_the_signing_key_is_refused():
+    """目印（kid）が、指す鍵でしか、検証しない。別の鍵で、署名して、目印だけ、別の鍵の物に、しても、通らない。"""
+    mislabeled = jwt.encode(
+        {"sub": "7", "iat": datetime.now(UTC), "exp": datetime.now(UTC) + timedelta(hours=1)},
+        OLD, algorithm="HS256", headers={"kid": key_id(NEW)},
+    )
+    with pytest.raises(Unauthorized):
+        decode_token(mislabeled, (NEW, OLD))  # OLD は、設定されているが、目印は、NEW を、指している
+
+
 def test_the_key_id_does_not_reveal_the_key():
     assert OLD not in key_id(OLD) and len(key_id(OLD)) == 8 and key_id(OLD) != key_id(NEW)
 
@@ -196,7 +206,9 @@ def test_the_build_context_excludes_secrets_and_history():
 
 
 def test_files_with_personal_data_or_secrets_cannot_be_committed_by_accident():
-    paths = ["backups/x.dump", "data/attachments/a", ".env", ".env.production", "server.key", "cert.pem", "x.dump"]
+    # backups/ の中の、他の規則（*.dump）に、当たらない名前を、使う（backups/ の規則だけの、効果を、確かめる）
+    paths = ["backups/attachments-20261202.tar.gz", "data/attachments/a", ".env", ".env.production", "server.key",
+             "cert.pem", "x.dump"]
     result = subprocess.run(
         ["git", "-C", str(ROOT), "check-ignore", "--no-index", *paths], capture_output=True, text=True
     )
