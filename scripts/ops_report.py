@@ -16,9 +16,10 @@ import json
 import re
 import sys
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+UTC = timezone.utc  # サーバーの OS の、標準の Python（3.10）でも、動く（`UTC` の名前は、3.11 以降）
 DEFAULT_THRESHOLDS = {
     "min_requests": 20,  # これ未満の要求では、率を、評価しない（少数の、誤差）
     "error_rate_5xx_warn": 0.01,

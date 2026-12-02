@@ -185,3 +185,22 @@ def test_restore_drill_covers_the_whole_recovery_and_measures_rto_and_rpo():
     for needle in ("down -v", "pg_restore", "tar -C /data/attachments -xzf", "smoke.sh", "RTO", "RPO", "--wait"):
         assert needle in body, needle
     assert body.index("backup_db.sh") < body.index("down -v") < body.index("pg_restore")  # 順序: 取る → 壊す → 戻す
+
+
+# ---------- 機器（ホスト）で、直接、動かす、スクリプトは、OS の、標準の Python でも、動く ----------
+
+HOST_SCRIPTS = ("ops_report.py", "eol_check.py", "check_env_strength.py", "attack_probe.py")
+
+
+def test_scripts_run_on_the_host_stay_compatible_with_python_3_10():
+    """サーバー（Ubuntu 22.04）の標準の Python は、3.10。確認環境で、`datetime.UTC`（3.11 以降）が、使えず、報告が、動かなかった（#034）。"""
+    import ast
+
+    for name in HOST_SCRIPTS:
+        source = (ROOT / "scripts" / name).read_text(encoding="utf-8")
+        ast.parse(source, feature_version=(3, 10))  # 3.11 以降の、文法（except* など）を、使っていない
+        for line in source.splitlines():
+            if line.startswith("from datetime import"):
+                names = [n.strip() for n in line.split("import", 1)[1].split(",")]
+                assert "UTC" not in names, f"{name}: datetime.UTC は、3.11 以降（timezone.utc を、使う）"
+        assert "tomllib" not in source and "datetime.UTC" not in source, name
