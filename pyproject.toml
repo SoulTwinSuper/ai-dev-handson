@@ -21,6 +21,8 @@ select = ["E", "F", "I", "B"]
 "tests/test_security_controls.py" = ["E501"]
 "tests/test_security_attacks.py" = ["E501"]
 "tests/test_security_scan.py" = ["E501"]
+# 運用・保守編の検査: 擬似のログ・日本語の説明は、1 行 1 件で、読めることを、優先する
+"tests/test_ops_report.py" = ["E501"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI の Depends()・Query() は、引数の既定値に書くのが、標準の書き方

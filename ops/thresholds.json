@@ -1,0 +1,16 @@
+{
+  "min_requests": 20,
+  "error_rate_5xx_warn": 0.01,
+  "error_rate_5xx_critical": 0.05,
+  "p95_ms_warn": 1000,
+  "p95_ms_critical": 3000,
+  "login_failed_warn": 20,
+  "login_failed_critical": 100,
+  "locked_warn": 3,
+  "unhandled_error_critical": 1,
+  "upstream_failed_warn": 3,
+  "ai_warning_ratio_warn": 0.3,
+  "ai_min_drafts": 10,
+  "silence_minutes_critical": 10,
+  "unparsed_ratio_warn": 0.2
+}
