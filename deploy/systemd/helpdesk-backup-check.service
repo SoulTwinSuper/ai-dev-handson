@@ -1,0 +1,10 @@
+# バックアップの、状態の確認（毎日。helpdesk-backup-check.timer から）。**バックアップが、黙って、止まる**ことを、見つける（最新が、古い・壊れている・空）
+[Unit]
+Description=helpdesk backup freshness check
+OnFailure=helpdesk-notify@%n.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/opt/helpdesk
+ExecStart=/opt/helpdesk/scripts/backup_status.sh /var/backups/helpdesk

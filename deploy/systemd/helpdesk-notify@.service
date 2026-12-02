@@ -1,0 +1,10 @@
+# 失敗の通知（OnFailure= から、起動される。%i ＝ 失敗した、ユニットの名前）。記録は、必ず、残る。外へ送るかは、NOTIFY_WEBHOOK_URL 次第
+[Unit]
+Description=helpdesk failure notification for %i
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/helpdesk
+# 外へ送る時: Environment=NOTIFY_WEBHOOK_URL=…（値は、ここに、書かない。EnvironmentFile で、権限 600 の、ファイルから）
+# EnvironmentFile=-/etc/helpdesk/notify.env
+ExecStart=/opt/helpdesk/scripts/notify.sh critical "失敗: %i" "systemd のユニットが、失敗した（journalctl -u %i で、確認）"

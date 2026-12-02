@@ -4,6 +4,7 @@
 [Unit]
 Description=helpdesk audit log seal
 After=docker.service
+OnFailure=helpdesk-notify@%n.service
 
 [Service]
 Type=oneshot

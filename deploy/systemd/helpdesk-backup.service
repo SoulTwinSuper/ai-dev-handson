@@ -3,6 +3,8 @@
 [Unit]
 Description=helpdesk database backup
 After=docker.service
+# 失敗したら、通知する（記録は、必ず、残る。helpdesk-notify@.service。運用・保守編 第 5 章）
+OnFailure=helpdesk-notify@%n.service
 
 [Service]
 Type=oneshot
