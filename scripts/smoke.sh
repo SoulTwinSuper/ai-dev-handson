@@ -79,7 +79,12 @@ if [ "${SMOKE_PROBE_PORTS:-0}" != "1" ] && command -v docker >/dev/null 2>&1 && 
   if [ -n "$app_pw" ] && [ "$(dbx 'SELECT 1')" = "1" ]; then
     ok "アプリ用の利用者で、接続・参照できる"
     for sql in "DROP TABLE tickets" "DELETE FROM audit_logs" "UPDATE audit_logs SET action = 'x'" "CREATE TABLE smoke_evil (id int)"; do
-      dbx "$sql" | grep -qiE 'must be owner|permission denied' && ok "拒否される: $sql" || ng "アプリ用の利用者で、実行できてしまう（または、結果が、不明）: $sql"
+      # 出力を、先に、変数に、取る。（pipefail の下で、`| grep -q` を使うと、grep が、先に、終わり、左側が、SIGPIPE で、失敗する。#030）
+      out="$(dbx "$sql")"
+      case "$out" in
+        *"must be owner"*|*"permission denied"*) ok "拒否される: $sql" ;;
+        *) ng "アプリ用の利用者で、実行できてしまう（または、結果が、不明）: $sql → ${out:-（出力なし）}" ;;
+      esac
     done
   else
     ng "アプリ用の利用者（helpdesk_app）で、データベースに、接続できない"

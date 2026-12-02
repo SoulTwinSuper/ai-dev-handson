@@ -246,3 +246,20 @@ def test_a_failed_precheck_in_the_reexecuted_deploy_restores_the_previous_versio
     assert "trap " in script and "EXIT" in script
     trap = script[script.index("trap "):script.index("# ① 事前の確認")]
     assert 'git checkout --quiet "$previous"' in trap and "DEPLOY_REEXECED" in trap and '"$rc" = "2"' in trap
+
+
+def test_production_turns_off_the_development_only_settings_it_inherits(dev, prod):
+    """本番は、開発の compose に、重ねて、使う。**開発だけの設定は、本番で、明示的に、上書きする**（#029）。"""
+    dev_env = dev["services"]["api"]["environment"]
+    prod_env = prod["services"]["api"]["environment"]
+    assert dev_env["API_DOCS_ENABLED"] == "true"  # 開発は、API の文書が、見える
+    assert prod_env["API_DOCS_ENABLED"] == "false"  # 本番は、重ねても、見えない
+    assert prod_env["AUTO_CREATE_TABLES"] == "false"
+
+
+def test_smoke_does_not_combine_pipefail_with_grep_q_on_commands_that_keep_writing():
+    """`set -o pipefail` の下で、`コマンド | grep -q` は、grep が、先に、終わり、左側が、SIGPIPE で、失敗する（#030）。"""
+    smoke = (ROOT / "scripts" / "smoke.sh").read_text(encoding="utf-8")
+    assert "pipefail" in smoke
+    assert 'dbx "$sql" |' not in smoke and 'dbx "$sql"|' not in smoke
+

@@ -13,6 +13,8 @@ services:
       DATABASE_URL: postgresql://helpdesk_app:${APP_DB_PASSWORD:?APP_DB_PASSWORD を .env に設定してください（16 文字以上のランダムな値）}@db:5432/helpdesk
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY を .env に設定してください（32 文字以上）}
       SECRET_KEY_PREVIOUS: ${SECRET_KEY_PREVIOUS:-}  # 鍵の更新の、移行期間だけ（検証にだけ使う。決定 0046）
+      # 開発の compose（docker-compose.yml）は、true。2 つを重ねるので、本番は、明示的に、false で、上書きする（#029）
+      API_DOCS_ENABLED: "false"
       ATTACHMENT_DIR: /data/attachments
       AUTO_CREATE_TABLES: "false"  # 表は、マイグレーション（migrate サービス）が、作る・変える（決定 0038）
     ports: !reset []
