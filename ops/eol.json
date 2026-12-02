@@ -1,6 +1,6 @@
 {
   "_説明": "使っている物の、サポート終了（EOL）の日付。確認日と、確認先を、残す。verified が false の物は、公開・計画の前に、確認する。更新の計画は docs/ops/更新計画.md",
-  "checked_at": "2026-12-03",
+  "checked_at": "2026-12-02",
   "items": [
     {"name": "Ubuntu 22.04 LTS", "where": "サーバーの OS（著者の運用システム・確認環境）", "eol": "2027-04-30", "verified": false,
      "note": "標準サポートは、2027 年 4 月まで（月末と、仮定）。延長（Ubuntu Pro）か、24.04 への移行", "source": "Canonical の公式（要確認）"},

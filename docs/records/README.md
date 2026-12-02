@@ -57,11 +57,11 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [031](issues/031-two-deploys-at-once-broke-the-rollback.md) | 同時に、2 つの反映を、実行すると、巻き戻しが、失敗した | 2026-12-02 |
 | [032](issues/032-weak-secret-in-env-took-the-service-down-and-rollback-could-not-help.md) | 弱い署名の鍵を、`.env` に書いて反映すると、起動に失敗し、巻き戻しても、戻らなかった | 2026-12-02 |
 | [033](issues/033-new-key-check-broke-the-scripts-that-start-the-app.md) | 新しい鍵の検査で、アプリを起動する、E2E・性能試験の、補助が、起動できなくなった（CI で落ちる所だった） | 2026-12-02 |
-| [034](issues/034-host-python-is-older-than-the-app.md) | 機器の標準の Python（3.10）で、運用の報告が、動かなかった（`datetime.UTC` は、3.11 以降） | 2026-12-03 |
-| [035](issues/035-server-own-lines-made-a-false-format-alarm.md) | 監視の報告が、サーバー自身の行（アクセスログ・スタックトレース）を、「ログの形式の乱れ」と、誤って、警告した | 2026-12-03 |
-| [036](issues/036-docker-kill-is-a-manual-stop-and-skips-the-restart-policy.md) | 「落ちたら、再起動する」の、確認で、`docker kill` を使ったら、`restart: always` でも、戻らなかった | 2026-12-03 |
-| [037](issues/037-health-stayed-200-while-the-database-was-down.md) | データベースが、落ちても、`/health` は、200 のまま。外形監視が、データベースの停止を、見逃した | 2026-12-03 |
-| [038](issues/038-failed-backup-left-an-empty-file-that-pushed-out-good-generations.md) | 失敗したバックアップが、空のファイルを残し、世代に数えられて、正常な古い世代を、押し出す所だった | 2026-12-03 |
+| [034](issues/034-host-python-is-older-than-the-app.md) | 機器の標準の Python（3.10）で、運用の報告が、動かなかった（`datetime.UTC` は、3.11 以降） | 2026-12-02 |
+| [035](issues/035-server-own-lines-made-a-false-format-alarm.md) | 監視の報告が、サーバー自身の行（アクセスログ・スタックトレース）を、「ログの形式の乱れ」と、誤って、警告した | 2026-12-02 |
+| [036](issues/036-docker-kill-is-a-manual-stop-and-skips-the-restart-policy.md) | 「落ちたら、再起動する」の、確認で、`docker kill` を使ったら、`restart: always` でも、戻らなかった | 2026-12-02 |
+| [037](issues/037-health-stayed-200-while-the-database-was-down.md) | データベースが、落ちても、`/health` は、200 のまま。外形監視が、データベースの停止を、見逃した | 2026-12-02 |
+| [038](issues/038-failed-backup-left-an-empty-file-that-pushed-out-good-generations.md) | 失敗したバックアップが、空のファイルを残し、世代に数えられて、正常な古い世代を、押し出す所だった | 2026-12-02 |
 | [039](issues/039-restore-into-fresh-server-failed-because-roles-are-not-in-the-dump.md) | 新しいサーバーへの復元が、失敗した（ロールが、ダンプに、無く、GRANT が、全て、エラー） | 2026-12-02 |
 
 ### 決定の記録（`decisions/`）
@@ -121,10 +121,10 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0051](decisions/0051-dependency-lock-hashes-and-scans.md) | 依存は、版とハッシュを、固定し、既知の脆弱性と、認証情報の混入を、CI で、検査する | 2026-12-02 |
 | [0052](decisions/0052-personal-data-erasure-by-operator.md) | 個人情報の、削除の請求は、人が、承認し、運用コマンドで、匿名化する。実行した記録は、台帳に、残す | 2026-12-02 |
 | [0053](decisions/0053-multi-factor-authentication-deferred.md) | 多要素認証は、この巻では、実装しない。設計と、実装しない理由を、書く | 2026-12-02 |
-| [0054](decisions/0054-log-based-monitoring.md) | 監視は、まず、ログから、数える。閾値は、ファイルに、置く | 2026-12-03 |
-| [0055](decisions/0055-database-health-read-only.md) | データベースの健康診断は、読み取りだけの、スクリプトで、閾値と、比べる | 2026-12-03 |
-| [0056](decisions/0056-notification-always-recorded.md) | 通知は、記録を、必ず、残し、外へは、設定があれば、送る。バックアップの、鮮度を、毎日、確認する | 2026-12-03 |
-| [0057](decisions/0057-ai-operations-metrics-from-database.md) | AI の運用の評価は、データベースの、数字（採用率・編集量・警告の率・承認までの時間）で、始める。採用率を、質と、呼ばない | 2026-12-03 |
-| [0058](decisions/0058-restore-drill-scripted-with-guards.md) | 復旧の、通しの訓練は、スクリプトで、行い、誤って、本番で、実行しない、歯止めを、付ける。RTO と RPO を、測る | 2026-12-03 |
-| [0059](decisions/0059-end-of-life-list-and-weekly-check.md) | 使っている物の、保守の終了（EOL）を、一覧にし、毎週、確認する。半年前に、警告・3 か月前に、重大 | 2026-12-03 |
-| [0060](decisions/0060-availability-objective-and-error-budget.md) | 稼働の目標（SLO）は、月 99%（約 7 時間 12 分の、停止まで）とし、測定は、外形監視の、記録から行う | 2026-12-03 |
+| [0054](decisions/0054-log-based-monitoring.md) | 監視は、まず、ログから、数える。閾値は、ファイルに、置く | 2026-12-02 |
+| [0055](decisions/0055-database-health-read-only.md) | データベースの健康診断は、読み取りだけの、スクリプトで、閾値と、比べる | 2026-12-02 |
+| [0056](decisions/0056-notification-always-recorded.md) | 通知は、記録を、必ず、残し、外へは、設定があれば、送る。バックアップの、鮮度を、毎日、確認する | 2026-12-02 |
+| [0057](decisions/0057-ai-operations-metrics-from-database.md) | AI の運用の評価は、データベースの、数字（採用率・編集量・警告の率・承認までの時間）で、始める。採用率を、質と、呼ばない | 2026-12-02 |
+| [0058](decisions/0058-restore-drill-scripted-with-guards.md) | 復旧の、通しの訓練は、スクリプトで、行い、誤って、本番で、実行しない、歯止めを、付ける。RTO と RPO を、測る | 2026-12-02 |
+| [0059](decisions/0059-end-of-life-list-and-weekly-check.md) | 使っている物の、保守の終了（EOL）を、一覧にし、毎週、確認する。半年前に、警告・3 か月前に、重大 | 2026-12-02 |
+| [0060](decisions/0060-availability-objective-and-error-budget.md) | 稼働の目標（SLO）は、月 99%（約 7 時間 12 分の、停止まで）とし、測定は、外形監視の、記録から行う | 2026-12-02 |
