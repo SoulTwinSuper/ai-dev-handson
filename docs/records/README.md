@@ -44,6 +44,13 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [018](issues/018-deadlock-during-online-migration.md) | 書き込みを止めない構造の変更でも、まれに書き込みが 1 件失敗した | 2026-12-05 |
 | [019](issues/019-restrictive-umask-made-image-files-unreadable.md) | サーバーの umask が厳しいと、コンテナの中で、アプリが読めない | 2026-12-05 |
 | [020](issues/020-new-deploy-steps-do-not-apply-to-the-deploy-that-brings-them.md) | 新しい反映の手順は、それを持ち込む反映には効かない | 2026-12-05 |
+| [021](issues/021-token-without-expiry-was-accepted.md) | 期限（exp）のない、署名の正しい、トークンが、受け付けられた | 2026-12-02 |
+| [022](issues/022-sample-env-values-could-sign-tokens.md) | `.env.example` を、そのまま、コピーしても、起動し、署名の鍵が、公開された値になった | 2026-12-02 |
+| [023](issues/023-weak-passwords-were-accepted.md) | 推測されやすい、パスワードが、登録できた（管理者の、作成も） | 2026-12-02 |
+| [024](issues/024-backups-and-keys-could-be-committed.md) | データベースのバックアップ・鍵・添付が、誤って、コミットできる状態だった | 2026-12-02 |
+| [025](issues/025-the-secret-scanner-had-holes-and-noise.md) | 認証情報の、検査道具を、検査したら、見逃し 3 件と、数百件の、誤検出が、見つかった | 2026-12-02 |
+| [026](issues/026-frontend-dev-dependencies-had-critical-vulnerabilities.md) | 画面の、開発用の依存に、重大な脆弱性が、6 件（critical 2・high 1）あった | 2026-12-02 |
+| [027](issues/027-sealing-audit-logs-on-write-would-deadlock.md) | 監査ログの、封印を、書き込みの時に、行う設計は、デッドロックを、起こす（設計の段階で、気づいた） | 2026-12-02 |
 
 ### 決定の記録（`decisions/`）
 
@@ -92,3 +99,13 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [0041](decisions/0041-page-limit-500.md) | ページ送りは、500 ページ（10,000 件）までとする | 2026-12-05 |
 | [0042](decisions/0042-connection-pool-and-timeouts.md) | データベースの接続は、数と時間の上限を設定する | 2026-12-05 |
 | [0043](decisions/0043-backup-design.md) | バックアップは、日次の論理バックアップ（7 世代）とする | 2026-12-05 |
+| [0044](decisions/0044-weak-password-and-key-checks.md) | パスワードと署名の鍵は、構成の規則でなく、推測されやすさで、検査する | 2026-12-02 |
+| [0045](decisions/0045-api-docs-off-by-default.md) | API の文書（/docs・/openapi.json）は、既定で、公開しない | 2026-12-02 |
+| [0046](decisions/0046-token-key-rotation-with-key-id.md) | トークンの署名の鍵は、鍵の目印（kid）と、前の鍵（検証だけ）で、止めずに、更新する | 2026-12-02 |
+| [0047](decisions/0047-ai-output-screening-and-acknowledgement.md) | AI の出力は、信じない。警告を、残し、警告のある文は、確認の明示がなければ、送れない | 2026-12-02 |
+| [0048](decisions/0048-audit-log-seal-chain.md) | 監査ログの改ざんは、封印（鍵つきのハッシュの鎖）で、検知する。書き込みの経路には、触れない | 2026-12-02 |
+| [0049](decisions/0049-database-restricted-role.md) | アプリは、権限を絞った、データベースの利用者で、接続する。権限は、表ごとに、明示する | 2026-12-02 |
+| [0050](decisions/0050-edge-registration-rate-limit.md) | 自己登録も、入口（edge）で、回数を、制限する。制限を超えたら、429 を、返す | 2026-12-02 |
+| [0051](decisions/0051-dependency-lock-hashes-and-scans.md) | 依存は、版とハッシュを、固定し、既知の脆弱性と、認証情報の混入を、CI で、検査する | 2026-12-02 |
+| [0052](decisions/0052-personal-data-erasure-by-operator.md) | 個人情報の、削除の請求は、人が、承認し、運用コマンドで、匿名化する。実行した記録は、台帳に、残す | 2026-12-02 |
+| [0053](decisions/0053-multi-factor-authentication-deferred.md) | 多要素認証は、この巻では、実装しない。設計と、実装しない理由を、書く | 2026-12-02 |

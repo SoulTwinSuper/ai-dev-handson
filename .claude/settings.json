@@ -4,7 +4,13 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Bash(git push --force *)",
-      "Bash(git push origin main *)"
+      "Bash(git push origin main *)",
+      "Read(./deploy/certs/**)",
+      "Read(./backups/**)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Bash(cat .env*)",
+      "Bash(printenv*)"
     ],
     "ask": [
       "Bash(git push *)",

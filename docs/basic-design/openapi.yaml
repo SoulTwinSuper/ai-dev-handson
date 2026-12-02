@@ -716,6 +716,15 @@ components:
           maxItems: 3
           description: 根拠として参照した、類似の解決済みの問い合わせ
           items: {type: integer}
+        warnings:
+          type: array
+          description: |
+            出力の検査の警告（決定 0047）。AI の出力を、信じない。根拠の文に、ない URL・連絡先・隠し文字・命令の写し、を、検出する。
+            external_url＝外部の URL、markdown_image＝画像の埋め込み（表示した時に、自動で、外部へ取りに行く）、
+            contact_info＝メール・電話、instruction_echo＝命令文の写し、hidden_characters＝見えない文字（取り除き済み）
+          items:
+            type: string
+            enum: [external_url, markdown_image, contact_info, instruction_echo, hidden_characters]
         created_at: {type: string, format: date-time}
 
     ApproveRequest:
@@ -723,6 +732,10 @@ components:
       required: [final_text]
       properties:
         final_text: {type: string, minLength: 1, maxLength: 2000}
+        acknowledged_warnings:
+          type: boolean
+          default: false
+          description: 最終文に、警告（外部の URL・連絡先など）が、ある時は、確認した、と明示する（しないと 422）。見えない文字は、確認しても、送れない
 
     AuditLog:
       type: object

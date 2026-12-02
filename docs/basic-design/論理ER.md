@@ -50,6 +50,7 @@ erDiagram
         int approved_by FK
         datetime approved_at
         string similar_ticket_ids
+        string warnings
         datetime created_at
     }
     attachments {
@@ -69,6 +70,8 @@ erDiagram
         string target_type
         int target_id
         datetime at
+        int seal_seq
+        string seal_hash
     }
 ```
 
@@ -135,6 +138,7 @@ erDiagram
 | `approved_by` | 整数 | — | 外部キー（users）。**承認前は、空**（I3）|
 | `approved_at` | 日時 | — | 承認の日時 |
 | `similar_ticket_ids` | 文字列 | ○ | **根拠にした、類似の問い合わせの ID**（最大 3 件。カンマ区切り。**既定は、空**）（決定 0028）|
+| `warnings` | 文字列 | ○ | **出力の検査の警告**（コードを、カンマ区切り。**既定は、空 ＝ 警告なし**。external_url・markdown_image・contact_info・instruction_echo・hidden_characters）（決定 0047）|
 | `created_at` | 日時 | ○ | |
 
 ### attachments
@@ -156,10 +160,12 @@ erDiagram
 |---|---|---|---|
 | `id` | 整数 | ○ | 主キー |
 | `actor_id` | 整数 | — | 外部キー（users）。**誰が**。**空 ＝ システムの実行**（自動クローズ。決定 0017）|
-| `action` | 文字列 | ○ | **何を**（create_ticket、change_status、assign、approve_draft、change_role など）|
+| `action` | 文字列 | ○ | **何を**（create_ticket、change_status、assign、approve_draft、change_role、anonymize_user など）|
 | `target_type` | 文字列 | ○ | 対象の種類 |
 | `target_id` | 整数 | ○ | 対象の ID |
 | `at` | 日時 | ○ | **いつ** |
+| `seal_seq` | 整数 | — | **封印の通し番号**（改ざんの検知。封印の前は、空。**一意**）（決定 0048）|
+| `seal_hash` | 文字列（64）| — | **封印のハッシュ**（鍵つき。前の行の、ハッシュに、つなぐ）。封印の前は、空 |
 
 > **機密を、含めない**（パスワード・トークン。REQ-AUD-001）。**追記のみ**（更新・削除の経路を、作らない。I6）。
 
