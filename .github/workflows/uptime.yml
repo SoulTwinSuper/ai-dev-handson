@@ -13,7 +13,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: /health を確認する
+      - name: /health/ready を確認する（使える状態か。データベースへの接続まで）
         env:
           UPTIME_URL: ${{ vars.UPTIME_URL }}
         run: |
@@ -22,7 +22,7 @@ jobs:
             exit 0
           fi
           for i in 1 2 3; do
-            body="$(curl -sS --max-time 15 "$UPTIME_URL/health" || true)"
+            body="$(curl -sS --max-time 15 "$UPTIME_URL/health/ready" || true)"
             if echo "$body" | grep -q '"status":"ok"'; then
               echo "OK: $body"
               exit 0
@@ -30,5 +30,5 @@ jobs:
             echo "応答が正常でない（$i 回目）: ${body:-応答なし}"
             sleep 20
           done
-          echo "::error::$UPTIME_URL/health が、3 回続けて、正常でない"
+          echo "::error::$UPTIME_URL/health/ready が、3 回続けて、正常でない"
           exit 1

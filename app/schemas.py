@@ -18,6 +18,13 @@ class Health(BaseModel):
     version: str
 
 
+class Readiness(BaseModel):
+    """使える状態か（データベースに、つながるか）。内部の、詳細（接続先・エラーの文）は、含めない。"""
+
+    status: Literal["ok", "unavailable"]
+    checks: dict[str, Literal["ok", "failed"]]
+
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)

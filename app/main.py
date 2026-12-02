@@ -5,6 +5,8 @@ import logging
 import time
 
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from app import schemas
 from app.adapters.ai import AiAdapter, HttpAiAdapter, MockAiAdapter
@@ -96,6 +98,22 @@ def create_app(
     def health():
         """生きているかの確認。外形監視が、この URL を見る。"""
         return schemas.Health(status="ok", version=settings.app_version)
+
+    # NFR-OPS-003・NFR-OPS-004: 使える状態か。/health は、プロセスが、生きているか（再起動の、判断）。
+    # データベースが、落ちても、/health は、200 のまま（実機で、確認: 運用・保守編 #037）。**外形監視は、こちらを、見る**
+    @app.get(
+        "/health/ready", operation_id="getReadiness", tags=["system"], response_model=schemas.Readiness,
+        responses={503: {"model": schemas.Readiness}},
+    )
+    def ready():
+        try:
+            with ctx.session_factory() as db:
+                db.execute(text("SELECT 1"))
+            return schemas.Readiness(status="ok", checks={"database": "ok"})
+        except Exception:  # 接続の失敗・タイムアウト。内部の詳細は、返さない（ログに、残す）
+            log_event(logging.ERROR, "health.not_ready", check="database")
+            body = schemas.Readiness(status="unavailable", checks={"database": "failed"})
+            return JSONResponse(body.model_dump(), status_code=503)
 
     for router in (auth.router, tickets.router, ai_drafts.router, admin.router):
         app.include_router(router)

@@ -194,3 +194,8 @@ def test_stack_trace_lines_after_a_server_error_are_not_counted_as_unreadable():
     assert s.unparsed == 0 and rules(alerts) == {"server_error": "critical"}
     s2, _ = run([request(), "plain text that is not a trace", request()])
     assert s2.unparsed == 1  # トレースの、後でない、読めない行は、数える
+
+
+def test_database_not_ready_is_critical():
+    _, alerts = run([request(), line("health.not_ready", check="database")])
+    assert rules(alerts) == {"not_ready": "critical"}

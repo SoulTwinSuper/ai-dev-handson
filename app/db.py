@@ -62,7 +62,8 @@ def make_engine(url: str, settings: Settings | None = None) -> Engine:
             pool_timeout=settings.db_pool_timeout_seconds,
             # 接続ごとに、実行時間・ロック待ち・放置の上限を、サーバー側で、設定する
             # （暴走した問い合わせが、他を、巻き込まない）
-            connect_args={"options": (
+            # 接続を、確立できない時（相手が、応答しない）に、待ち続けない（使える状態の確認が、固まらない）
+            connect_args={"connect_timeout": 5, "options": (
                 f"-c statement_timeout={settings.db_statement_timeout_ms} "
                 f"-c lock_timeout={settings.db_lock_timeout_ms} "
                 f"-c idle_in_transaction_session_timeout={settings.db_idle_in_transaction_timeout_ms}"

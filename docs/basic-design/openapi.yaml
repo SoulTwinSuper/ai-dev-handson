@@ -39,6 +39,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/Health"
 
+  /health/ready:
+    get:
+      operationId: getReadiness
+      tags: [system]
+      summary: 使える状態かの確認（データベースに、つながるか。外形監視が見る）
+      description: |
+        /health は、プロセスが、生きているか（コンテナの、再起動の判断）。データベースが、落ちても、200 のまま。
+        こちらは、データベースへの、接続まで、確かめる。**外形監視（稼働率の測定）は、こちらを、見る**。
+        内部の詳細（接続先・エラーの文）は、返さない。
+      x-requirements: [NFR-OPS-003, NFR-OPS-004]
+      x-roles: [public]
+      responses:
+        "200":
+          description: 使える
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          description: 使えない（データベースに、つながらない）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+
   /api/auth/register:
     post:
       operationId: registerUser
@@ -556,6 +581,15 @@ components:
                 properties:
                   field: {type: string}
                   message: {type: string}
+
+    Readiness:
+      type: object
+      required: [status, checks]
+      properties:
+        status: {type: string, enum: [ok, unavailable]}
+        checks:
+          type: object
+          additionalProperties: {type: string, enum: [ok, failed]}
 
     Health:
       type: object

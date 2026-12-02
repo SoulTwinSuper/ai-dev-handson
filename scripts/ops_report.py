@@ -36,7 +36,7 @@ DEFAULT_THRESHOLDS = {
     "silence_minutes_critical": 10,  # ログ（外形監視の /health も含む）が、途絶えた
     "unparsed_ratio_warn": 0.2,
 }
-EXCLUDED_PATHS = ("/health",)
+EXCLUDED_PATHS = ("/health", "/health/ready")
 UNIT = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
 
@@ -63,6 +63,7 @@ class Summary:
     login_failed: int = 0
     locked: int = 0
     unhandled: int = 0
+    not_ready: int = 0  # /health/ready が、使えないと、答えた（データベースに、つながらない）
     upstream_failed: int = 0
     drafts: int = 0
     drafts_with_warnings: int = 0
@@ -160,6 +161,8 @@ def summarize(events: list[dict], total: int = 0, unparsed: int = 0, since: date
             s.login_failed += 1
         elif name == "auth.locked":
             s.locked += 1
+        elif name == "health.not_ready":
+            s.not_ready += 1
         elif name == "server.error":
             s.server_errors += 1
         elif name == "error.unhandled":
@@ -183,6 +186,8 @@ def evaluate(s: Summary, t: dict, now: datetime | None = None) -> list[Alert]:
     alerts: list[Alert] = []
     if s.unhandled >= t["unhandled_error_critical"]:
         alerts.append(Alert("critical", "unhandled", f"想定外のエラーが {s.unhandled} 件（相関 ID で、追う）"))
+    if s.not_ready:
+        alerts.append(Alert("critical", "not_ready", f"使える状態でない（データベースに、つながらない）: {s.not_ready} 回"))
     if s.server_errors:
         alerts.append(Alert("critical", "server_error", f"サーバー（uvicorn）の ERROR が {s.server_errors} 件"))
     if s.requests >= t["min_requests"]:

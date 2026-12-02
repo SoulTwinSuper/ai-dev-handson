@@ -21,6 +21,9 @@ CURL=(curl -sS --max-time 10)
 body="$("${CURL[@]}" "$BASE/health" 2>/dev/null || true)"
 echo "$body" | grep -q '"status":"ok"' && ok "/health: $body" || ng "/health が、正常でない: ${body:-応答なし}"
 
+ready="$("${CURL[@]}" "$BASE/health/ready" 2>/dev/null || true)"
+echo "$ready" | grep -q '"status":"ok"' && ok "/health/ready（データベースまで）: $ready" || ng "/health/ready が、正常でない: ${ready:-応答なし}"
+
 host="$(echo "$BASE" | sed -E 's#https?://([^/:]+).*#\1#')"
 code="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code} %{redirect_url}' "http://${host}:${HTTP_PORT}/" 2>/dev/null || true)"
 case "$code" in 301\ https://*) ok "HTTP は、HTTPS へ転送される" ;; *) ng "HTTP の転送が、正しくない: $code" ;; esac
