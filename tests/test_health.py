@@ -27,7 +27,7 @@ def test_ready_is_ok_when_the_database_answers(env):
 
 
 def test_ready_is_503_and_reveals_nothing_when_the_database_is_down(env, monkeypatch):
-    """/health は、データベースが、落ちても、200 のまま。実機で、確認し、外形監視が、DB の停止を、見逃す、穴だった（#037）。"""
+    """/health は、DB が、落ちても、200 のまま。外形監視が、DB の停止を、見逃す、穴だった（#037）。"""
     from sqlalchemy.orm import Session
 
     def broken(self, *args, **kwargs):

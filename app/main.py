@@ -100,7 +100,7 @@ def create_app(
         return schemas.Health(status="ok", version=settings.app_version)
 
     # NFR-OPS-003・NFR-OPS-004: 使える状態か。/health は、プロセスが、生きているか（再起動の、判断）。
-    # データベースが、落ちても、/health は、200 のまま（実機で、確認: 運用・保守編 #037）。**外形監視は、こちらを、見る**
+    # データベースが、落ちても、/health は、200 のまま（実機で、確認: #037）。外形監視は、こちらを、見る
     @app.get(
         "/health/ready", operation_id="getReadiness", tags=["system"], response_model=schemas.Readiness,
         responses={503: {"model": schemas.Readiness}},
