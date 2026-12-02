@@ -4,6 +4,7 @@
   python -m app.cli auto-close
   python -m app.cli audit-seal                 （監査ログの封印。鍵は、環境変数 AUDIT_CHAIN_KEY。決定 0048）
   python -m app.cli audit-verify [--expect-head 通し番号:ハッシュ]
+  python -m app.cli ai-metrics [--since 30d]   （回答案の、採用率・編集量・警告の率。本文は、出さない）
   python -m app.cli anonymize-user --user-id N [--execute --approved-by 氏名 --request 請求番号 [--redact-content]]
   python -m app.cli reapply-ledger --file 台帳        （バックアップから復元した後に、削除の請求を、再適用）
 
@@ -170,6 +171,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("audit-seal", help="監査ログを、封印する（改ざんの検知。冪等）")
     verify_cmd = sub.add_parser("audit-verify", help="監査ログの封印を、検証する（不一致があれば、終了コード 1）")
     verify_cmd.add_argument("--expect-head", help="DB の外に、記録しておいた、先頭（通し番号:ハッシュ）")
+    metrics_cmd = sub.add_parser("ai-metrics", help="回答案の、運用の評価（件数と割合だけ。本文は、出さない）")
+    metrics_cmd.add_argument("--since", help="この期間だけ（例: 30d）")
     anon = sub.add_parser("anonymize-user", help="個人情報の削除の請求への対応（既定は、確認だけ。決定 0052）")
     anon.add_argument("--user-id", type=int, required=True)
     anon.add_argument("--execute", action="store_true", help="実行する（承認者と請求番号が、必要）")
@@ -204,6 +207,21 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command in ("audit-seal", "audit-verify"):
         return _audit_command(args, factory)
+    if args.command == "ai-metrics":
+        from datetime import timedelta
+
+        from app.services import ai_metrics
+
+        since = None
+        if args.since:
+            digits, unit = args.since[:-1], args.since[-1:]
+            if not digits.isdigit() or unit not in ("d", "h"):
+                print("期間は、30d・12h の形で、指定する", file=sys.stderr)
+                return 2
+            since = utcnow() - (timedelta(days=int(digits)) if unit == "d" else timedelta(hours=int(digits)))
+        with factory() as db:
+            print(ai_metrics.render(ai_metrics.compute(db, since)))
+        return 0
     if args.command in ("anonymize-user", "reapply-ledger"):
         return _privacy_command(args, factory, settings)
 
