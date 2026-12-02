@@ -1,0 +1,7 @@
+# 認証情報の検査（scripts/security_scan.py）の、許可リスト。形式: パスの glob | 規則名（* は全て）| 理由
+# 理由のない行は、無効。許可は、最小に。許可の追加は、レビューの対象（PR で、理由を、確認する）
+frontend/package-lock.json | high-entropy | 依存パッケージの、完全性の検査値（integrity。公開されている、ハッシュ。秘密ではない）
+tests/conftest.py | secret-assignment | 試験用の、架空の値（テストの、パスワードと、署名の鍵。本番の値ではない）
+tests/test_e2e_browser.py | secret-assignment | 試験用の、架空のパスワード
+scripts/perf_check.py | secret-assignment | 性能試験用の、架空のパスワード（試験用の、使い捨てのデータベースだけで使う）
+tests/test_logging_and_errors.py | url-with-password | ログに、パスワードが、出ないことの検査（架空の値を、わざと、渡す）

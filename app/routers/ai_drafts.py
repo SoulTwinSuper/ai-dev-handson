@@ -39,7 +39,9 @@ def approve_ai_draft(
     user: User = STAFF_ONLY,
     db: Session = Depends(get_db),
 ):
-    draft, after = ai_service.approve_ai_draft(ctx, db, user, draft_id, body.final_text)
+    draft, after = ai_service.approve_ai_draft(
+        ctx, db, user, draft_id, body.final_text, body.acknowledged_warnings
+    )
     for action in after:
         background.add_task(action)
     return _draft(draft)

@@ -9,8 +9,10 @@
 services:
   api:
     environment:
-      DATABASE_URL: postgresql://helpdesk:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD を .env に設定してください}@db:5432/helpdesk
+      # アプリは、権限を絞ったロール（helpdesk_app）で、接続する。構造の変更・封印の権限は、ない（決定 0049）
+      DATABASE_URL: postgresql://helpdesk_app:${APP_DB_PASSWORD:?APP_DB_PASSWORD を .env に設定してください（16 文字以上のランダムな値）}@db:5432/helpdesk
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY を .env に設定してください（32 文字以上）}
+      SECRET_KEY_PREVIOUS: ${SECRET_KEY_PREVIOUS:-}  # 鍵の更新の、移行期間だけ（検証にだけ使う。決定 0046）
       ATTACHMENT_DIR: /data/attachments
       AUTO_CREATE_TABLES: "false"  # 表は、マイグレーション（migrate サービス）が、作る・変える（決定 0038）
     ports: !reset []
@@ -41,6 +43,35 @@ services:
     command: ["python", "-m", "app.migrate"]  # 既存のデータベース（導入前に作られた）も、扱う
     environment:
       DATABASE_URL: postgresql://helpdesk:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD を .env に設定してください}@db:5432/helpdesk
+      # 構造の変更の後に、アプリ用のロールを、作る・権限を、合わせる（所有者の権限で、動く。決定 0049）
+      APP_DB_USER: helpdesk_app
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD を .env に設定してください（16 文字以上のランダムな値）}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    logging: *log-rotation
+
+  audit:
+    # 監査ログの、封印と検証（1 回だけ実行して、終了。常駐しない）。鍵（AUDIT_CHAIN_KEY）は、この処理だけが、持つ。
+    # API には、渡さない（API が、乗っ取られても、封印を、作り直せない。決定 0048）。
+    #   docker compose -f docker-compose.yml -f docker-compose.production.yml --profile ops run --rm audit audit-seal
+    #   ... run --rm audit audit-verify --expect-head <記録した head>
+    build: .
+    image: helpdesk-app
+    profiles: ["ops"]
+    entrypoint: ["python", "-m", "app.cli"]
+    environment:
+      DATABASE_URL: postgresql://helpdesk:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD を .env に設定してください}@db:5432/helpdesk
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY を .env に設定してください（32 文字以上）}
+      AUDIT_CHAIN_KEY: ${AUDIT_CHAIN_KEY:-}
+      AUTO_CREATE_TABLES: "false"
+      ATTACHMENT_DIR: /data/attachments  # 個人情報の削除（--redact-content）で、添付のファイルを、消す
+    volumes:
+      - attachments:/data/attachments
     depends_on:
       db:
         condition: service_healthy

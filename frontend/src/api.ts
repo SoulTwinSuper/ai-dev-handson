@@ -68,8 +68,8 @@ export const api = {
     return call<unknown>("POST", `/api/tickets/${id}/attachments`, undefined, form);
   },
   createAiDraft: (id: number) => call<AiDraft>("POST", `/api/tickets/${id}/ai-drafts`),
-  approveAiDraft: (draftId: number, final_text: string) =>
-    call<AiDraft>("POST", `/api/ai-drafts/${draftId}/approve`, { final_text }),
+  approveAiDraft: (draftId: number, final_text: string, acknowledged_warnings = false) =>
+    call<AiDraft>("POST", `/api/ai-drafts/${draftId}/approve`, { final_text, acknowledged_warnings }),
   listUsers: () => call<User[]>("GET", "/api/users"),
   updateUser: (id: number, b: { role?: Role; active?: boolean }) => call<User>("PATCH", `/api/users/${id}`, b),
   listAuditLogs: (page = 1) => call<Page<AuditLog>>("GET", `/api/audit-logs${qs({ page })}`),

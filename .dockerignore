@@ -1,0 +1,22 @@
+# イメージの作成（docker build）に、送らない物。認証情報・履歴・開発の道具が、イメージに、入らないようにする（決定 0051）
+# イメージに入るのは、Dockerfile が、名前で COPY する物だけ（requirements.lock・app・alembic.ini・migrations）。これは、二重の備え
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+deploy/certs
+backups
+data
+.venv
+**/node_modules
+frontend
+tests
+docs
+scripts
+.github
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage

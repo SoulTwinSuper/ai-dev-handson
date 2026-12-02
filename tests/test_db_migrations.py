@@ -19,6 +19,7 @@ from app.db import normalize_url
 
 pytestmark = pytest.mark.postgres
 ROOT = Path(__file__).resolve().parent.parent
+HEAD = "0006"  # マイグレーションを、足したら、ここと、下の履歴の、一覧を、直す
 
 
 @pytest.fixture
@@ -56,14 +57,14 @@ def run(engine, sql, **params):
 def test_there_is_exactly_one_head_and_a_linear_history():
     script = ScriptDirectory.from_config(alembic_config())
     assert len(script.get_heads()) == 1
-    assert [rev.revision for rev in script.walk_revisions()][::-1] == ["0001", "0002", "0003", "0004"]
+    assert [rev.revision for rev in script.walk_revisions()][::-1] == ["0001", "0002", "0003", "0004", "0005", "0006"]
 
 
 def test_models_and_migrations_describe_the_same_database(database):
     """モデルを直して、マイグレーションを、書き忘れる（または、逆）と、ここで、落ちる。"""
     _, engine = database
     command.upgrade(alembic_config(), "head")
-    assert version(engine) == "0004"
+    assert version(engine) == HEAD
     command.check(alembic_config())  # 差分があれば、例外
 
 
@@ -100,7 +101,7 @@ def test_a_database_created_before_migrations_can_be_stamped_and_upgraded_keepin
     insert_ticket(engine, title="導入前からある問い合わせ")
     command.stamp(config, "0001")
     command.upgrade(config, "head")
-    assert version(engine) == "0004"
+    assert version(engine) == HEAD
     with engine.connect() as conn:
         assert conn.execute(text("select title from tickets")).scalar() == "導入前からある問い合わせ"
 
@@ -111,14 +112,14 @@ def test_the_migrate_command_handles_empty_legacy_and_current_databases(database
 
     url, engine = database
     assert not is_legacy(url) and "最新にした" in migrate(url)  # 空 → 最新
-    assert version(engine) == "0004"
+    assert version(engine) == HEAD
     assert "最新にした" in migrate(url)  # 既に最新 → 何も変わらない
     command.downgrade(alembic_config(), "0001")  # 導入前の構造（制約・索引が、まだ、ない）に、戻し、
     run(engine, "drop table alembic_version")  # 版の記録を、消す ＝ 導入前に、作られた、データベースの再現
     assert is_legacy(url)
     insert_ticket(engine, title="導入前の問い合わせ")
     assert "既存のデータベース" in migrate(url)
-    assert version(engine) == "0004"
+    assert version(engine) == HEAD
     with engine.connect() as conn:
         assert conn.execute(text("select title from tickets")).scalar() == "導入前の問い合わせ"
 
@@ -137,7 +138,7 @@ def test_a_failed_migration_is_rolled_back_as_a_whole(database):
     assert left is None, "途中まで、適用された制約が、残っている"
     run(engine, "update tickets set status = 'closed'")  # 違反を直せば、再実行できる
     command.upgrade(config, "head")
-    assert version(engine) == "0004"
+    assert version(engine) == HEAD
 
 
 @pytest.mark.parametrize("table,column,value", [

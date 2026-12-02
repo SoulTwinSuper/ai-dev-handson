@@ -28,7 +28,7 @@ def current_user(
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
     if scheme.lower() != "bearer" or not token:
         raise Unauthorized()
-    user = db.get(User, decode_token(token, ctx.settings.secret_key))
+    user = db.get(User, decode_token(token, (ctx.settings.secret_key, *ctx.settings.secret_key_previous)))
     if user is None or not user.active:
         raise Unauthorized()
     return user

@@ -4,7 +4,7 @@ import pytest
 from app.config import ConfigError, load_settings
 from app.main import create_app
 
-VALID = {"DATABASE_URL": "sqlite://", "SECRET_KEY": "k" * 40}
+VALID = {"DATABASE_URL": "sqlite://", "SECRET_KEY": "f3a9c1e07b5d42a8916c0de4b7a35f21e8d6c9b0"}
 
 
 def test_valid_settings_load_with_defaults():
@@ -26,7 +26,7 @@ def test_short_secret_key_fails():
 
 def test_missing_database_url_fails():
     with pytest.raises(ConfigError) as exc:
-        load_settings({"SECRET_KEY": "k" * 40})
+        load_settings({"SECRET_KEY": "f3a9c1e07b5d42a8916c0de4b7a35f21e8d6c9b0"})
     assert "DATABASE_URL" in str(exc.value)
 
 

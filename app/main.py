@@ -55,7 +55,14 @@ def create_app(
         mail=mail or build_mail(settings),
     )
 
-    app = FastAPI(title="社内ヘルプデスク API", version=settings.app_version)
+    # NFR-SEC-010 公開面の防御。API の文書（/docs・/openapi.json）は、開発だけ。
+    # 公開すると、攻める側に、全ての入口を、教える（決定 0045）
+    on = settings.api_docs_enabled
+    app = FastAPI(
+        title="社内ヘルプデスク API", version=settings.app_version,
+        docs_url="/docs" if on else None, redoc_url="/redoc" if on else None,
+        openapi_url="/openapi.json" if on else None,
+    )
     app.state.ctx = ctx
     register_error_handlers(app)
 
@@ -71,6 +78,10 @@ def create_app(
             response = await call_next(request)
             status_code = response.status_code
             response.headers["X-Correlation-ID"] = correlation_id
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            if request.url.path.startswith("/api/"):
+                # 個人情報・トークンを含む応答は、共有のキャッシュ（社内のプロキシなど）に、残さない
+                response.headers["Cache-Control"] = "no-store"
             return response
         finally:  # 想定外で、例外が、外へ出る場合も、アクセスログを、残す
             log_event(

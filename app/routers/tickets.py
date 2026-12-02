@@ -145,5 +145,6 @@ def _draft(draft) -> schemas.AiDraft:
     return schemas.AiDraft(
         id=draft.id, ticket_id=draft.ticket_id, draft_text=draft.draft_text,
         final_text=draft.final_text, approved_by=draft.approved_by,
-        approved_at=draft.approved_at, similar_ticket_ids=ids, created_at=draft.created_at,
+        approved_at=draft.approved_at, similar_ticket_ids=ids,
+        warnings=[w for w in draft.warnings.split(",") if w], created_at=draft.created_at,
     )

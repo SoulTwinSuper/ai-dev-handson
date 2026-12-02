@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.models import Category, Role, TicketStatus
 from app.security import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
+from app.weak_values import password_weakness
+
+WarningCode = Literal["external_url", "markdown_image", "contact_info", "instruction_echo", "hidden_characters"]
 
 
 class Health(BaseModel):
@@ -17,6 +21,13 @@ class Health(BaseModel):
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
+
+    @model_validator(mode="after")
+    def password_is_not_guessable(self) -> RegisterRequest:
+        """推測されやすいパスワードは、登録できない（NIST SP 800-63B。決定 0044）。理由に、値は、含めない。"""
+        if reason := password_weakness(self.password, str(self.email)):
+            raise ValueError(f"このパスワードは、使えません: {reason}")
+        return self
 
 
 class LoginRequest(BaseModel):
@@ -80,6 +91,7 @@ class AiDraft(BaseModel):
     approved_by: int | None = None
     approved_at: datetime | None = None
     similar_ticket_ids: list[int] = []
+    warnings: list[WarningCode] = []
     created_at: datetime
 
 
@@ -118,6 +130,8 @@ class Attachment(BaseModel):
 
 class ApproveRequest(BaseModel):
     final_text: str = Field(min_length=1, max_length=2000)
+    # 最終文に、警告（外部の URL・連絡先など）が、ある時は、確認した、と明示しないと、送れない（決定 0047）
+    acknowledged_warnings: bool = False
 
 
 class AuditLog(BaseModel):

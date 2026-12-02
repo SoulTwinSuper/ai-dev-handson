@@ -1,0 +1,21 @@
+# 依存の更新の、自動の提案（週 1 回。PR で、届く。CI が、全て、通ったものだけを、取り込む）。決定 0051。
+# 脆弱性の修正の、提案（Dependabot security updates）は、リポジトリの設定で、有効にする。
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: "/frontend"
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: {interval: weekly}
+  - package-ecosystem: docker
+    directory: "/"
+    schedule: {interval: weekly}
+  - package-ecosystem: docker
+    directory: "/frontend"
+    schedule: {interval: weekly}

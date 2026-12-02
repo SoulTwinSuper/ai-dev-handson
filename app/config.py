@@ -6,6 +6,8 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from app.weak_values import secret_key_weakness
+
 APP_VERSION = "0.7.0"
 
 MIN_SECRET_KEY_LENGTH = 32
@@ -19,6 +21,8 @@ class ConfigError(RuntimeError):
 class Settings:
     database_url: str
     secret_key: str
+    secret_key_previous: tuple[str, ...] = ()  # 鍵の更新の移行期間だけ。検証にだけ使う（署名には、使わない）
+    api_docs_enabled: bool = False  # /docs・/openapi.json。開発だけ（決定 0045）
     token_ttl_seconds: int = 28800
     bcrypt_rounds: int = 12
     ai_mode: str = "mock"
@@ -64,6 +68,18 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     secret_key = env.get("SECRET_KEY", "")
     if len(secret_key) < MIN_SECRET_KEY_LENGTH:
         problems.append(f"SECRET_KEY（必須。{MIN_SECRET_KEY_LENGTH} 文字以上）")
+    elif reason := secret_key_weakness(secret_key):
+        problems.append(f"SECRET_KEY（推測されやすい: {reason}。`openssl rand -hex 32` で作る）")
+    previous = tuple(k.strip() for k in env.get("SECRET_KEY_PREVIOUS", "").split(",") if k.strip())
+    for key in previous:
+        if len(key) < MIN_SECRET_KEY_LENGTH or secret_key_weakness(key):
+            problems.append("SECRET_KEY_PREVIOUS（それぞれ、32 文字以上で、推測されにくい値）")
+            break
+    if secret_key and secret_key in previous:
+        problems.append("SECRET_KEY_PREVIOUS（現在の鍵を、含めない）")
+    api_docs = env.get("API_DOCS_ENABLED", "false").lower()
+    if api_docs not in ("true", "false"):
+        problems.append("API_DOCS_ENABLED（true か false）")
     ai_mode = env.get("AI_MODE", "mock")
     if ai_mode not in ("mock", "http"):
         problems.append("AI_MODE（mock か http）")
@@ -103,6 +119,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     return Settings(
         database_url=database_url,
         secret_key=secret_key,
+        secret_key_previous=previous,
+        api_docs_enabled=api_docs == "true",
         token_ttl_seconds=ttl,
         bcrypt_rounds=rounds,
         ai_mode=ai_mode,

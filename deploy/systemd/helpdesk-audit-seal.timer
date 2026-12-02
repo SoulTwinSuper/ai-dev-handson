@@ -1,0 +1,11 @@
+# 毎時 17 分に、監査ログを、封印する（封印の前の行は、守られない。間隔が、改ざんの検知の、空白の長さ）
+[Unit]
+Description=helpdesk audit log seal (hourly)
+
+[Timer]
+OnCalendar=*-*-* *:17:00
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 COPY = ("app", "tests", "docs", "scripts", ".github", ".claude", "pyproject.toml", "requirements.txt", ".env.example",
-        "CLAUDE.md", "README.md", "docker-compose.yml", "docker-compose.production.yml", "alembic.ini", "migrations", "deploy", ".gitignore", ".gitattributes", "LICENSE", "Dockerfile")
+        "CLAUDE.md", "README.md", "docker-compose.yml", "docker-compose.production.yml", "alembic.ini", "migrations", "deploy", ".gitignore", ".gitattributes", "LICENSE", "Dockerfile", ".dockerignore", ".security-scan-allow", "requirements.lock", "frontend")
 
 
 @dataclass(frozen=True)
@@ -97,6 +97,76 @@ MUTATIONS = [
              "    audit.record(db, user, \"approve_draft\", \"ai_draft\", draft.id)\n", ""),
     Mutation("記録・通知", "解決の通知を、送らない", "app/services/ticket_service.py",
              "    if target == RESOLVED and requester:", "    if False and requester:"),
+    # セキュリティ（セキュリティ編 第 11 章）。「守っているはず」の仕組みを、壊して、テストが、気づくか
+    Mutation("認証", "トークンの、必須の項目（期限など）の検査を、外す", "app/security.py",
+             'options={"require": ["exp", "iat", "sub"]}', "options={}"),
+    Mutation("認証", "トークンの、鍵の目印の、選択を、外す（全ての鍵で、試す）", "app/security.py",
+             "candidates = [k for k in keys if kid is None or key_id(k) == kid]", "candidates = list(keys)"),
+    Mutation("認証", "トークンの、署名の方式を、固定しない", "app/security.py",
+             "algorithms=[ALGORITHM]", 'algorithms=["HS256", "HS512", "none"]'),
+    Mutation("認証", "トークンの、利用者の形式の検査を、外す", "app/security.py",
+             "        if not subject.isascii() or not subject.isdigit():\n            raise Unauthorized()\n", ""),
+    Mutation("弱い値", "署名の鍵の、サンプルの値の検査を、外す", "app/weak_values.py",
+             "    if any(word in lowered for word in PLACEHOLDER_WORDS):", "    if False:"),
+    Mutation("弱い値", "署名の鍵の、繰り返しの検査を、外す", "app/weak_values.py",
+             '    if _is_repetition(value):\n        return "繰り返しの文字列です"\n', ""),
+    Mutation("弱い値", "パスワードの、よく使われる値の検査を、外す", "app/weak_values.py",
+             "    if lowered in COMMON_PASSWORDS or core in COMMON_PASSWORDS:", "    if False:"),
+    Mutation("弱い値", "パスワードの、メールアドレスを含む検査を、外す", "app/weak_values.py",
+             '        if lowered == email.lower() or (len(local) >= 4 and local in lowered):', "        if False:"),
+    Mutation("弱い値", "管理者の作成で、パスワードの強さを、検査しない", "app/cli.py",
+             "    if reason := password_weakness(password, email):", "    if False:"),
+    Mutation("AI の出力", "根拠にない URL の、警告を、外す", "app/ai_screen.py",
+             "        if url.rstrip(\".,、。\") not in source_text:", "        if False:"),
+    Mutation("AI の出力", "画像の埋め込みの、警告を、外す", "app/ai_screen.py",
+             "    if _MARKDOWN_IMAGE.search(visible):", "    if False:"),
+    Mutation("AI の出力", "新しい連絡先の、警告を、外す", "app/ai_screen.py",
+             "        if any(m not in source_text for m in pattern.findall(visible)):", "        if False:"),
+    Mutation("AI の出力", "隠し文字を、AI に、渡す前に、取り除かない", "app/ai_screen.py",
+             "    return strip_hidden(text)\n\n\ndef screen_output", "    return text\n\n\ndef screen_output"),
+    Mutation("AI の出力", "警告の確認なしで、送れる", "app/services/ai_service.py",
+             "    if final_warnings and not acknowledged_warnings:", "    if False:"),
+    Mutation("AI の出力", "見えない文字を、確認があれば、送れる", "app/services/ai_service.py",
+             "    if HIDDEN_CHARS.search(final_text):", "    if False:"),
+    Mutation("AI の出力", "回答案の警告を、保存しない", "app/services/ai_service.py",
+             '        warnings=",".join(warnings),\n        similar_ticket_ids', '        warnings="",\n        similar_ticket_ids'),
+    Mutation("監査の封印", "封印の、ハッシュの検証を、外す", "app/services/audit_seal.py",
+             "        if not hmac.compare_digest(digest, str(row.seal_hash)):", "        if False:"),
+    Mutation("監査の封印", "通し番号の欠けの検査を、外す", "app/services/audit_seal.py",
+             "        if row.seal_seq != expected_seq:", "        if False:"),
+    Mutation("監査の封印", "記録した先頭との、突き合わせを、外す", "app/services/audit_seal.py",
+             "        if result.head_seq < expect_head[0]:", "        if False:"),
+    Mutation("監査の封印", "封印に、行の内容（操作）を、含めない", "app/services/audit_seal.py",
+             'row.action, row.target_type', '"", row.target_type'),
+    Mutation("DB の権限", "監査ログに、更新と削除の権限を、与える", "app/db_roles.py",
+             '"audit_logs": "SELECT, INSERT",', '"audit_logs": "SELECT, INSERT, UPDATE, DELETE",'),
+    Mutation("DB の権限", "問い合わせに、削除の権限を、与える", "app/db_roles.py",
+             '"tickets": "SELECT, INSERT, UPDATE",', '"tickets": "SELECT, INSERT, UPDATE, DELETE",', needs_postgres=True),
+    Mutation("DB の権限", "既存の権限を、いったん外す処理を、やめる", "app/db_roles.py",
+             "conn.execute(text(f\"REVOKE ALL ON TABLE {_quote_ident(table)} FROM {role}\"))", "pass",
+             needs_postgres=True),
+    Mutation("DB の権限", "アプリ用のロールを、強い属性で作る", "app/db_roles.py",
+             "NOSUPERUSER NOCREATEDB NOCREATEROLE", "SUPERUSER", needs_postgres=True,
+             also=(("app/db_roles.py", "NOSUPERUSER NOCREATEDB NOCREATEROLE", "SUPERUSER"),)),
+    Mutation("個人情報", "匿名化で、無効化を、しない（ログインできてしまう）", "app/services/privacy_service.py",
+             "    user.active = False", "    user.active = True"),
+    Mutation("個人情報", "最後の管理者の、保護を、外す", "app/services/privacy_service.py",
+             "        if not others:", "        if False:"),
+    Mutation("個人情報", "確認だけの実行で、変更してしまう", "app/services/privacy_service.py",
+             "    if not execute:\n        return report", "    if False:\n        return report"),
+    Mutation("個人情報", "内容を伏せる時に、添付のファイルを、消さない", "app/services/privacy_service.py",
+             "            (Path(attachment_dir) / attachment.storage_key).unlink(missing_ok=True)\n", ""),
+    Mutation("公開面", "API の文書を、既定で、公開する", "app/config.py",
+             "    api_docs_enabled: bool = False", "    api_docs_enabled: bool = True"),
+    Mutation("公開面", "API の応答に、キャッシュの禁止を、付けない", "app/main.py",
+             '                response.headers["Cache-Control"] = "no-store"', "                pass"),
+    Mutation("公開面", "登録の回数制限を、外す", "deploy/nginx/edge.conf",
+             "        limit_req zone=register burst=5 nodelay;\n", ""),
+    Mutation("供給網", "イメージの、ハッシュの検査を、外す", "Dockerfile",
+             "pip install --no-cache-dir --require-hashes -r requirements.lock", "pip install --no-cache-dir -r requirements.lock"),
+    Mutation("供給網", "バックアップの置き場所の、無視を、外す", ".gitignore", "\nbackups/\n", "\n"),
+    Mutation("供給網", "認証情報の検査の、規則を、1 つ外す", "scripts/security_scan.py",
+             '    "aws-access-key": re.compile(r"\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b"),\n', ""),
     # 検出できないはずの誤り（テストの限界を、知るため）
     Mutation("限界（想定）", "存在しないメールの、時間の差を、なくす", "app/services/auth_service.py",
              "        verify_password(password, _DUMMY_HASH)  # 時間の差で、利用者の有無を、探られない\n", ""),
@@ -118,6 +188,7 @@ def run_tests(workdir: Path, postgres: bool) -> tuple[bool, str]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", default="")
+    parser.add_argument("--kind", default="", help="誤りの種類（カンマ区切り）。指定した種類だけ、実行する")
     args = parser.parse_args()
     has_pg = bool(os.environ.get("TEST_DATABASE_URL"))
     results = []
@@ -127,9 +198,12 @@ def main() -> int:
         for name in COPY:
             src = ROOT / name
             if src.is_dir():
-                shutil.copytree(src, work / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                shutil.copytree(src, work / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "node_modules", "dist"))
             elif src.exists():
                 shutil.copy2(src, work / name)
+        # git に関する検査（追跡しているファイル・無視の設定）が、動くよう、作業用のコピーを、git のリポジトリにする
+        subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=work, check=True, capture_output=True)
         # 対照（誤りを入れない状態）が、全て、通ることを、先に確かめる。通らなければ、「検出」は、全て、無意味
         baseline_ok, failed = run_tests(work, postgres=has_pg)
         if not baseline_ok:
@@ -139,6 +213,8 @@ def main() -> int:
         print("対照（誤りなし）: 全て成功。ここから、誤りを入れる", flush=True)
         for m in MUTATIONS:
             if args.only and args.only not in m.name:
+                continue
+            if args.kind and m.kind not in args.kind.split(","):
                 continue
             if m.needs_postgres and not has_pg:
                 results.append((m, "skip"))

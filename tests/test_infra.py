@@ -14,7 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 
 
-ONE_SHOT = {"migrate"}  # 1 回だけ実行して終了するサービス（データベースの構造の変更）
+ONE_SHOT = {"migrate", "audit"}  # 1 回だけ実行して終了するサービス（データベースの構造の変更・監査ログの封印）
 
 
 class ComposeLoader(yaml.SafeLoader):

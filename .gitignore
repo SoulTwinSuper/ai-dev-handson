@@ -7,3 +7,19 @@ __pycache__/
 # AI ツールの個人用の設定（共有しない）
 CLAUDE.local.md
 .claude/settings.local.json
+
+# 認証情報・個人情報を含む物は、誤って、コミットしない（セキュリティ編 第 9 章。決定 0051）
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+# データベースのバックアップ（個人情報を、含む）・添付ファイル・ローカルのデータ
+backups/
+data/
+*.dump
+*.sql.gz
+*.enc
+.coverage
+.mypy_cache/

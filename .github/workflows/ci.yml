@@ -86,6 +86,36 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: pytest -q -m postgres
 
+  security:
+    # 依存の既知の脆弱性・認証情報の混入・追跡してはいけない物（セキュリティ編 第 9 章）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # 履歴の検査のため、全ての履歴を、取得する
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: 認証情報の混入（追跡しているファイル・履歴）
+        run: |
+          python scripts/security_scan.py
+          python scripts/security_scan.py --history
+      - name: Python の依存の脆弱性（固定した版）
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.lock --no-deps --disable-pip
+      - name: 画面の依存の脆弱性（本番のイメージに入る物、と、開発の道具、の両方）
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm audit --omit=dev
+          npm audit
+
   production-stack:
     # 本番向けの構成（2 つの compose を重ねる）を、実際に起動し、動作を確認する（scripts/smoke.sh）
     runs-on: ubuntu-latest
@@ -96,6 +126,7 @@ jobs:
           scripts/gen_selfsigned_cert.sh localhost
           echo "POSTGRES_PASSWORD=ci-$(openssl rand -hex 8)" >> .env
           echo "SECRET_KEY=$(openssl rand -hex 32)" >> .env
+          echo "APP_DB_PASSWORD=ci-$(openssl rand -hex 16)" >> .env
           docker compose -f docker-compose.yml -f docker-compose.production.yml config -q
           docker run --rm --add-host web:127.0.0.1 \
             -v "$PWD/deploy/nginx:/etc/nginx/conf.d:ro" \

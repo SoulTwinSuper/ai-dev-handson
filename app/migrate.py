@@ -4,8 +4,10 @@
 - **マイグレーション導入前に、モデルから作られた、既存のデータベース**（版の記録が、ない）:
   基準（0001）に、合わせてから、続きを、適用する（表が、既に、あるのに、0001 を、適用すると、失敗する）。
 - 既に、最新: 何もしない。
+- アプリ用の、データベース利用者（権限を、絞った、ロール）: 環境変数 APP_DB_USER・APP_DB_PASSWORD が、ある時、
+  構造の変更の後に、作る・権限を、合わせる（冪等。決定 0049。app/db_roles.py）。この処理は、所有者の権限で、動く。
 
-使い方: python -m app.migrate     （接続先は、環境変数 DATABASE_URL）
+使い方: python -m app.migrate     （接続先は、環境変数 DATABASE_URL。所有者の権限）
 """
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ from alembic.config import Config
 from sqlalchemy import create_engine, inspect
 
 from app.db import normalize_url
+from app.weak_values import secret_key_weakness
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = "0001"
@@ -51,6 +54,23 @@ def main() -> int:
         print("DATABASE_URL が、設定されていません（値は、表示しません）", file=sys.stderr)
         return 2
     print(migrate(url))
+    app_user = os.environ.get("APP_DB_USER", "")
+    if app_user:
+        from app.db_roles import apply_roles
+
+        password = os.environ.get("APP_DB_PASSWORD", "")
+        if len(password) < 16 or secret_key_weakness(password):
+            print(
+                "APP_DB_PASSWORD が、ない・短い・推測されやすい（16 文字以上のランダムな値。値は、表示しません）",
+                file=sys.stderr,
+            )
+            return 2
+        engine = create_engine(normalize_url(url))
+        try:
+            for line in apply_roles(engine, app_user, password):
+                print(line)
+        finally:
+            engine.dispose()
     return 0
 
 

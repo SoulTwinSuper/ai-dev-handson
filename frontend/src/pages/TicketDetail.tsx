@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { CATEGORY_LABEL, STATUS_LABEL } from "../labels";
-import { NEXT_STATUS, assigneeLabel, formatDateTime, isStaff } from "../logic";
+import { NEXT_STATUS, WARNING_LABELS, assigneeLabel, formatDateTime, isStaff } from "../logic";
 import { ErrorNotice, useAction, useLoad } from "../ui";
 import type { AiDraft, TicketStatus, User } from "../types";
 import type { Session } from "../App";
@@ -154,7 +154,10 @@ function DraftSection({ ticketId, status, drafts, reload }: {
 function DraftCard({ draft, status, reload }: { draft: AiDraft; status: TicketStatus; reload: () => Promise<void> }) {
   const [text, setText] = useState(draft.draft_text);
   const approve = useAction();
+  const [acknowledged, setAcknowledged] = useState(false);
   const approved = draft.approved_at !== null;
+  // 警告があるか、送信で、警告を指摘された（編集で、新しい URL などを、足した）時は、確認の明示が、必要（決定 0047）
+  const needsAck = draft.warnings.length > 0 || (approve.error ?? "").includes("警告");
   return (
     <div className="draft">
       <div className="muted">
@@ -166,15 +169,26 @@ function DraftCard({ draft, status, reload }: { draft: AiDraft; status: TicketSt
       ) : (
         <>
           <ErrorNotice message={approve.error} />
+          {draft.warnings.length > 0 && (
+            <ul className="warnings" role="alert">
+              {draft.warnings.map((w) => <li key={w}>⚠ {WARNING_LABELS[w]}</li>)}
+            </ul>
+          )}
           <textarea rows={6} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+          {needsAck && (
+            <label>
+              <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />
+              {" "}警告の内容を、確認しました（送る文に、問題がないことを、見ました）
+            </label>
+          )}
           <p>
             <button
               className="primary"
-              disabled={approve.busy || text.trim() === "" || status !== "in_progress"}
+              disabled={approve.busy || text.trim() === "" || status !== "in_progress" || (needsAck && !acknowledged)}
               onClick={() => {
                 // 承認は、戻せない。確認してから送る
                 if (window.confirm("承認して返信します。送った内容は、取り消せません。よろしいですか？")) {
-                  void approve.run(() => api.approveAiDraft(draft.id, text), reload);
+                  void approve.run(() => api.approveAiDraft(draft.id, text, acknowledged), reload);
                 }
               }}
             >

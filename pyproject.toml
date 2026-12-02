@@ -12,6 +12,15 @@ select = ["E", "F", "I", "B"]
 "migrations/versions/*.py" = ["E501"]  # SQL の文字列と、説明文は、折り返さない
 "tests/test_db_migrations.py" = ["E501"]  # SQL の文字列は、折り返さない
 "tests/test_db_operations.py" = ["E501"]  # SQL・設定値の、長い行
+# セキュリティ編の検査: 攻撃の文字列・SQL・設定値・日本語の説明は、1 行 1 件で、読めることを、優先する
+"tests/injection_cases.py" = ["E501"]
+"tests/test_ai_injection.py" = ["E501"]
+"tests/test_audit_seal.py" = ["E501"]
+"tests/test_db_roles.py" = ["E501"]
+"tests/test_privacy.py" = ["E501"]
+"tests/test_security_controls.py" = ["E501"]
+"tests/test_security_attacks.py" = ["E501"]
+"tests/test_security_scan.py" = ["E501"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI の Depends()・Query() は、引数の既定値に書くのが、標準の書き方

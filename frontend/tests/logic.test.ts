@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { MAX_PAGE, NEXT_STATUS, assigneeLabel, formatDateTime, userIdFromToken, validateTicketForm } from "../src/logic";
+import { MAX_PAGE, NEXT_STATUS, WARNING_LABELS, assigneeLabel, formatDateTime, userIdFromToken, validateTicketForm } from "../src/logic";
 
 describe("状態の選択肢は、状態遷移表（changeTicketStatus）と一致する", () => {
   const doc = readFileSync(resolve(__dirname, "../../docs/detail-design/状態遷移表.md"), "utf-8");
@@ -68,5 +68,16 @@ describe("ページ送りの上限は、API の設計（OpenAPI）と一致す�
     const maximums = [...spec.matchAll(/name: page[\s\S]*?maximum: (\d+)/g)].map((m) => Number(m[1]));
     expect(maximums.length).toBeGreaterThan(0);
     for (const value of maximums) expect(value).toBe(MAX_PAGE);
+  });
+});
+
+describe("回答案の警告（決定 0047）", () => {
+  it("警告の文言は、API の enum の、全ての値に、ある", () => {
+    const spec = readFileSync(resolve(__dirname, "../../docs/basic-design/openapi.yaml"), "utf-8");
+    const block = spec.slice(spec.indexOf("    AiDraft:"), spec.indexOf("    ApproveRequest:"));
+    const enumLine = /enum: \[([^\]]+)\]/.exec(block);
+    expect(enumLine).not.toBeNull();
+    const codes = enumLine![1].split(",").map((s) => s.trim());
+    expect(Object.keys(WARNING_LABELS).sort()).toEqual([...codes].sort());
   });
 });

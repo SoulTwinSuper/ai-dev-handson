@@ -30,10 +30,16 @@ previous="${DEPLOY_PREVIOUS:-$(git rev-parse --short HEAD 2>/dev/null || echo un
 [ -f .env ] || { log "NG: .env がない（.env.example を、コピーして、値を設定する）"; exit 2; }
 perm="$(stat -c '%a' .env 2>/dev/null || stat -f '%Lp' .env)"
 [ "$perm" = "600" ] || { log "NG: .env の権限が $perm（600 にする: chmod 600 .env）"; exit 2; }
-for key in POSTGRES_PASSWORD SECRET_KEY; do
+for key in POSTGRES_PASSWORD SECRET_KEY APP_DB_PASSWORD; do
   grep -q "^${key}=." .env || { log "NG: .env に ${key} がない"; exit 2; }
 done
 if grep -q '^POSTGRES_PASSWORD=change-me' .env; then log "NG: POSTGRES_PASSWORD が、既定値のまま"; exit 2; fi
+# 同じ値の、使い回しは、しない（1 つが、漏れると、全てが、破られる）
+if [ "$(grep -E '^(POSTGRES_PASSWORD|SECRET_KEY|APP_DB_PASSWORD|AUDIT_CHAIN_KEY)=.' .env | cut -d= -f2- | sort | uniq -d | wc -l)" != "0" ]; then
+  log "NG: .env の、認証情報に、同じ値が、使われている（別々の、ランダムな値にする）"; exit 2
+fi
+# 封印の鍵がないと、監査ログの改ざんを、検知できない（反映は、止めない。警告のみ）
+grep -q "^AUDIT_CHAIN_KEY=.\{32,\}" .env || log "WARN: AUDIT_CHAIN_KEY がない（監査ログの改ざん検知が、動かない。docs/security/監査ログの改ざん検知.md）"
 [ -f deploy/certs/fullchain.pem ] && [ -f deploy/certs/privkey.pem ] || { log "NG: 証明書がない（scripts/gen_selfsigned_cert.sh）"; exit 2; }
 "$ROOT/scripts/disk_check.sh" 85 || { log "NG: ディスクの空きが、少ない（掃除してから）"; exit 2; }
 

@@ -3,8 +3,10 @@ FROM python:3.12-slim
 # root で動かさない（セキュリティ編で扱う）
 RUN useradd --create-home --uid 10001 appuser
 WORKDIR /srv
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# 依存は、版とハッシュを、固定したもの（requirements.lock）だけを、入れる。ハッシュが、違うと、入らない
+# （公開された、パッケージが、差し替えられても、気づく。セキュリティ編 第 9 章。決定 0051）
+COPY requirements.lock .
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 COPY app ./app
 # データベースの構造の変更（マイグレーション。決定 0038）
 COPY alembic.ini ./

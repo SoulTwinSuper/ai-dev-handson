@@ -1,0 +1,13 @@
+# 監査ログの封印（1 時間ごと。helpdesk-audit-seal.timer から、起動される）。docs/security/監査ログの改ざん検知.md
+# 設置: /etc/systemd/system/ に置く。パスと、ユーザーは、環境に合わせる。
+# 出力の head=<通し番号>:<ハッシュ> は、journald に、残る。**DB の外**（別の機器・メール・記録）にも、写す（運用チェックリスト）
+[Unit]
+Description=helpdesk audit log seal
+After=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/opt/helpdesk
+ExecStart=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.production.yml --profile ops run --rm audit audit-seal
+# 検証は、毎日 1 回、手動か、別のタイマー: ... run --rm audit audit-verify --expect-head <DB の外に記録した head>

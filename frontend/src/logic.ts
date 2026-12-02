@@ -1,5 +1,5 @@
 // 画面の、小さな、判断。業務ルールではなく、表示のため。権限・遷移の判断は、API（決定 0007・0030）
-import type { Role, TicketStatus } from "./types";
+import type { Role, TicketStatus, WarningCode } from "./types";
 
 /** ページ送りの上限（API と同じ。決定 0041）。10,000 件を超える時は、絞り込む */
 export const MAX_PAGE = 500;
@@ -45,3 +45,12 @@ export function formatDateTime(iso: string): string {
   const hasZone = iso.endsWith("Z") || /[+-]\d\d:\d\d$/.test(iso);
   return new Date(hasZone ? iso : `${iso}Z`).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", hour12: false });
 }
+
+/** 回答案の警告の、表示の文（決定 0047）。コードは、API の enum と、同じ */
+export const WARNING_LABELS: Record<WarningCode, string> = {
+  external_url: "根拠にない、外部の URL が、含まれています",
+  markdown_image: "画像の埋め込みが、含まれています（表示した時に、外部へ、自動で、取りに行きます）",
+  contact_info: "根拠にない、メールアドレス・電話番号が、含まれています",
+  instruction_echo: "命令文の写しが、含まれています（問い合わせの、命令に、従った可能性）",
+  hidden_characters: "見えない文字が、含まれていました（取り除きました）",
+};

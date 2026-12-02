@@ -94,6 +94,8 @@ class AiDraft(Base):
     approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     similar_ticket_ids: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    # 出力の検査の警告（コードを、カンマ区切り。app/ai_screen.py。決定 0047）。空 ＝ 警告なし
+    warnings: Mapped[str] = mapped_column(String(100), nullable=False, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
 
 
@@ -122,6 +124,9 @@ class AuditLog(Base):
     target_type: Mapped[str] = mapped_column(String(30), nullable=False)
     target_id: Mapped[int] = mapped_column(Integer, nullable=False)
     at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utcnow)
+    # 封印（改ざんの検知。app/services/audit_seal.py。決定 0048）。封印前は、空。書き込みの経路は、触れない
+    seal_seq: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    seal_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 # --- 索引（docs/db/物理設計.md。マイグレーション 0002 と、一致させる。`alembic check` が、差分を、検出する）---
@@ -137,3 +142,4 @@ Index("ix_comments_ticket", Comment.ticket_id, Comment.id)
 Index("ix_ai_drafts_ticket", AiDraft.ticket_id)
 Index("ix_attachments_ticket", Attachment.ticket_id)
 Index("ix_audit_logs_at", AuditLog.at.desc(), AuditLog.id.desc())
+Index("ux_audit_logs_seal_seq", AuditLog.seal_seq, unique=True)

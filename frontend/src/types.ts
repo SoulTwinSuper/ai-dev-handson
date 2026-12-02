@@ -29,8 +29,11 @@ export interface AiDraft {
   approved_by: number | null;
   approved_at: string | null;
   similar_ticket_ids: number[];
+  warnings: WarningCode[];
   created_at: string;
 }
+/** 出力の検査の警告（決定 0047）。AI の出力を、信じない */
+export type WarningCode = "external_url" | "markdown_image" | "contact_info" | "instruction_echo" | "hidden_characters";
 export interface TicketDetail extends Ticket {
   comments: Comment[];
   ai_drafts?: AiDraft[];

@@ -19,7 +19,7 @@ from tests.conftest import make_settings
 from tests.test_db_migrations import alembic_config, database  # noqa: F401  （同じ、データベースの準備を、使う）
 
 ROOT = Path(__file__).resolve().parent.parent
-VALID = {"DATABASE_URL": "sqlite://", "SECRET_KEY": "k" * 40}
+VALID = {"DATABASE_URL": "sqlite://", "SECRET_KEY": "f3a9c1e07b5d42a8916c0de4b7a35f21e8d6c9b0"}
 
 
 # --- 保持期間（NFR-DATA-001）---
@@ -62,7 +62,7 @@ def test_retention_list_command_prints_ids_and_dates_but_never_titles(env, reque
     add_ticket(env, requester, status="closed", closed_at=datetime(2020, 1, 1, tzinfo=UTC))
     db_file = tmp_path / "cli.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_file}")
-    monkeypatch.setenv("SECRET_KEY", "k" * 40)
+    monkeypatch.setenv("SECRET_KEY", "f3a9c1e07b5d42a8916c0de4b7a35f21e8d6c9b0")
     engine = make_engine(f"sqlite:///{db_file}")
     from app.db import Base
 
@@ -170,7 +170,7 @@ def test_backup_then_verify_restores_into_a_temporary_database_and_checks_the_co
     dump = next(tmp_path.glob("helpdesk-*.dump"))
     assert "作成した" in out and dump.with_name(dump.name + ".sha256").exists()
     verified = script(migrated, "verify", str(dump)).stdout
-    assert "問い合わせ 50 件" in verified and "マイグレーションの版 0004" in verified and "復元に要した時間" in verified
+    assert "問い合わせ 50 件" in verified and "マイグレーションの版 0006" in verified and "復元に要した時間" in verified
 
 
 @pytest.mark.postgres

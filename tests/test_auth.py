@@ -39,13 +39,17 @@ def test_register_rejects_too_long_password_with_422(env):
 
 
 def test_register_boundary_lengths_are_accepted(env):
-    assert register(env, email="a@example.com", password="a" * 12).status_code == 201
-    assert register(env, email="b@example.com", password="b" * 128).status_code == 201
+    # 繰り返し・連続は、推測されやすいとして、拒否される（決定 0044）。長さの境界は、ばらけた文字で、確かめる
+    twelve = "k7Qx2mVp9RtZ"
+    long = ("k7Qx2mVp9RtZ-Hw4nB8s" * 7)[:127] + "L"
+    assert len(twelve) == 12 and len(long) == 128
+    assert register(env, email="a@example.com", password=twelve).status_code == 201
+    assert register(env, email="b@example.com", password=long).status_code == 201
 
 
 def test_japanese_password_can_register_and_login(env):
     # bcrypt は、72 バイトを超える入力を、受け付けない。日本語 30 文字は、90 バイト（決定 0026）
-    password = "あ" * 30
+    password = "春夏秋冬朝昼夜晴雨雪風雲山川海空花鳥月星光影音色形線点面角円"
     assert register(env, password=password).status_code == 201
     r = env.client.post("/api/auth/login", json={"email": "new@example.com", "password": password})
     assert r.status_code == 200
