@@ -49,3 +49,8 @@
 | NFR-SEC-009 | 依存と認証情報の混入の検査 | Must | 概念: アーキテクチャ方針 | requirements.lock・Dockerfile（--require-hashes）・scripts/security_scan.py・.github/workflows/ci.yml（security ジョブ）・.github/dependabot.yml | tests/test_security_controls.py、test_security_scan.py |
 | NFR-SEC-010 | 公開面の防御 | Should | 概念: アーキテクチャ方針 | コード: app/main.py | tests/test_security_attacks.py、test_security_controls.py |
 | NFR-PRV-001 | 個人情報の削除の請求への対応 | Should | 概念: アーキテクチャ方針 | コード: app/services/privacy_service.py | tests/test_privacy.py |
+| NFR-OPS-004 | 監視と報告 | Should | 概念: アーキテクチャ方針 | scripts/ops_report.py・scripts/db_health.sh・ops/thresholds.json | tests/test_db_health.py、test_ops_report.py、test_ops_scripts.py |
+| NFR-OPS-005 | バックアップの定期実行・失敗の検知・復旧の訓練 | Must | 概念: アーキテクチャ方針 | scripts/notify.sh・scripts/backup_status.sh・scripts/restore_drill.sh・deploy/systemd/ | tests/test_ops_scripts.py |
+| NFR-OPS-006 | 障害の調査 | Should | 概念: アーキテクチャ方針 | scripts/ops_report.py（--trace。相関 ID） | tests/test_ops_report.py |
+| NFR-MNT-002 | 提供元の保守の終了（EOL）の把握と更新の計画 | Should | 概念: アーキテクチャ方針 | scripts/eol_check.py・ops/eol.json・.github/workflows/ops-weekly.yml | tests/test_eol_check.py |
+| NFR-AI-001 | AI の運用の評価 | Should | 概念: アーキテクチャ方針 | コード: app/services/ai_metrics.py | tests/test_ai_metrics.py |
