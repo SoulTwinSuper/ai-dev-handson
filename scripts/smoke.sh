@@ -62,6 +62,16 @@ for i in $(seq 1 15); do
 done
 [ "$limited" = "1" ] && ok "登録の回数制限が、効いている（429）" || ng "登録を、連続して、送っても、制限されない"
 
+# API の文書は、内部のネットワークからも、見えない（edge は、/api と /health だけ中継するので、外からは、元々、届かない。
+# 内部の人・設定の誤りで、届く経路を、塞ぐ。決定 0045）。web のコンテナから、API に、直接、取りに行く
+if [ "${SMOKE_PROBE_PORTS:-0}" != "1" ] && command -v docker >/dev/null 2>&1; then
+  if docker compose "${COMPOSE_FILES[@]}" exec -T web wget -q -O /dev/null http://api:8000/openapi.json 2>/dev/null; then
+    ng "API の文書が、内部から、見えてしまう（/openapi.json）"
+  else
+    ok "API の文書は、内部のネットワークからも、見えない"
+  fi
+fi
+
 # アプリ用の、データベース利用者の、権限（権限を、絞った。決定 0049）。この構成の、データベースに、実際に、接続して、確かめる
 if [ "${SMOKE_PROBE_PORTS:-0}" != "1" ] && command -v docker >/dev/null 2>&1 && [ -f .env ]; then
   app_pw="$(grep '^APP_DB_PASSWORD=' .env | cut -d= -f2-)"
