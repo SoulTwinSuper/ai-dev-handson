@@ -125,7 +125,7 @@ def register_error_handlers(app: FastAPI) -> None:
         details = [
             {
                 "field": ".".join(str(p) for p in err["loc"] if p not in ("body", "query", "path")),
-                "message": str(err["msg"]),
+                "message": str(err["msg"]).removeprefix("Value error, "),  # 検査の、独自の理由に、付く、前置きを、外す
             }
             for err in exc.errors()
         ]

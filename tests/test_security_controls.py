@@ -295,3 +295,12 @@ def test_the_admin_created_by_the_operator_command_also_needs_a_guessable_free_p
                 create_admin(db, "admin@example.com", weak, rounds=4)
         assert create_admin(db, "admin@example.com", "k7Qx2mVp9RtZ-adm", rounds=4).role == "admin"
 
+
+def test_weak_password_error_points_at_the_password_field_with_a_clean_reason(env):
+    """画面が、項目の横に、理由を、出せる（項目名 password）。前置き（Value error）は、付かない。値は、含まない。"""
+    r = env.client.post("/api/auth/register", json={"email": "w@example.com", "password": "passwordpassword"})
+    assert r.status_code == 422
+    detail = r.json()["error"]["details"][0]
+    assert detail["field"] == "password"
+    assert detail["message"].startswith("このパスワードは、使えません:") and "passwordpassword" not in detail["message"]
+

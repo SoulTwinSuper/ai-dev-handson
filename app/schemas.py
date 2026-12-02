@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationInfo, field_validator
 
 from app.models import Category, Role, TicketStatus
 from app.security import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
@@ -22,12 +22,17 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
 
-    @model_validator(mode="after")
-    def password_is_not_guessable(self) -> RegisterRequest:
-        """推測されやすいパスワードは、登録できない（NIST SP 800-63B。決定 0044）。理由に、値は、含めない。"""
-        if reason := password_weakness(self.password, str(self.email)):
+    @field_validator("password")
+    @classmethod
+    def password_is_not_guessable(cls, value: str, info: ValidationInfo) -> str:
+        """推測されやすいパスワードは、登録できない（NIST SP 800-63B。決定 0044）。理由に、値は、含めない。
+
+        項目（password）の、検査にする（画面が、項目の横に、理由を、出せる）。メールは、先に、検査済み（項目の順）。
+        """
+        email = info.data.get("email")
+        if reason := password_weakness(value, str(email) if email else None):
             raise ValueError(f"このパスワードは、使えません: {reason}")
-        return self
+        return value
 
 
 class LoginRequest(BaseModel):
