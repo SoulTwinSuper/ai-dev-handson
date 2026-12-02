@@ -97,15 +97,20 @@ def read_events(lines) -> tuple[list[dict], int, int]:
     """
     events: list[dict] = []
     total = unparsed = 0
+    in_traceback = False  # サーバーの ERROR の後に、続く、スタックトレースの行（JSON ではない）
     for raw in lines:
         line = raw.strip()
         if not line:
             continue
         server = SERVER_LINE.match(line)
         if server:
-            if server.group(1) in ("ERROR", "CRITICAL"):
+            in_traceback = server.group(1) in ("ERROR", "CRITICAL")
+            if in_traceback:
                 events.append({"event": "server.error", "line": line[:200]})  # サーバー自身の、異常（時刻は、ない）
             continue
+        if in_traceback and "{" not in line[:60]:  # JSON の行は、先頭（docker の前置きの後）に、{ が、ある
+            continue  # スタックトレースの続き。1 つの異常の、一部（形式の乱れでは、ない）
+        in_traceback = False
         total += 1
         start = line.find("{")
         try:

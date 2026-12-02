@@ -184,3 +184,13 @@ def test_every_threshold_is_documented():
     doc = (ROOT / "docs" / "ops" / "監視の設計.md").read_text(encoding="utf-8")
     missing = [key for key in T if f"`{key}`" not in doc]
     assert not missing, f"監視の設計に、ない閾値: {missing}"
+
+
+def test_stack_trace_lines_after_a_server_error_are_not_counted_as_unreadable():
+    """実機で、500 を、起こすと、uvicorn の ERROR の後に、スタックトレースが、数十行、続き、形式の乱れの、誤った警告が、出た（#035）。"""
+    trace = ["ERROR:    Exception in ASGI application", "Traceback (most recent call last):", '  File "/x.py", line 1, in f',
+             "    raise RuntimeError", "RuntimeError: boom"]
+    s, alerts = run([request(), *trace, request(), request()])
+    assert s.unparsed == 0 and rules(alerts) == {"server_error": "critical"}
+    s2, _ = run([request(), "plain text that is not a trace", request()])
+    assert s2.unparsed == 1  # トレースの、後でない、読めない行は、数える
