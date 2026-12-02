@@ -161,3 +161,27 @@ def test_the_backup_freshness_check_runs_after_the_backup_every_day():
 def test_shell_scripts_have_valid_syntax():
     for name in ("notify.sh", "backup_status.sh", "db_health.sh"):
         assert subprocess.run(["bash", "-n", str(ROOT / "scripts" / name)], capture_output=True).returncode == 0
+
+
+# ---------- restore_drill.sh（壊す訓練。誤って、本番で、実行しない）----------
+
+DRILL = ROOT / "scripts" / "restore_drill.sh"
+
+
+def test_restore_drill_refuses_to_run_outside_a_drill_project():
+    for project in ("helpdesk", "soul-twin", ""):
+        result = sh(DRILL, COMPOSE_PROJECT_NAME=project, DRILL_CONFIRM=f"destroy-{project}")
+        assert result.returncode == 2 and "訓練用" in result.stdout, project
+
+
+def test_restore_drill_needs_an_explicit_confirmation_naming_the_project():
+    assert sh(DRILL, COMPOSE_PROJECT_NAME="drill-x").returncode == 2
+    wrong = sh(DRILL, COMPOSE_PROJECT_NAME="drill-x", DRILL_CONFIRM="destroy-drill-y")
+    assert wrong.returncode == 2 and "DRILL_CONFIRM=destroy-drill-x" in wrong.stdout
+
+
+def test_restore_drill_covers_the_whole_recovery_and_measures_rto_and_rpo():
+    body = DRILL.read_text(encoding="utf-8")
+    for needle in ("down -v", "pg_restore", "tar -C /data/attachments -xzf", "smoke.sh", "RTO", "RPO", "--wait"):
+        assert needle in body, needle
+    assert body.index("backup_db.sh") < body.index("down -v") < body.index("pg_restore")  # 順序: 取る → 壊す → 戻す

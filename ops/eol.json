@@ -1,0 +1,18 @@
+{
+  "_説明": "使っている物の、サポート終了（EOL）の日付。確認日と、確認先を、残す。verified が false の物は、公開・計画の前に、確認する。更新の計画は docs/ops/更新計画.md",
+  "checked_at": "2026-12-03",
+  "items": [
+    {"name": "Ubuntu 22.04 LTS", "where": "サーバーの OS（著者の運用システム・確認環境）", "eol": "2027-04-30", "verified": false,
+     "note": "標準サポートは、2027 年 4 月まで（月末と、仮定）。延長（Ubuntu Pro）か、24.04 への移行", "source": "Canonical の公式（要確認）"},
+    {"name": "Ubuntu 24.04 LTS", "where": "移行先の候補", "eol": "2029-04-30", "verified": false,
+     "note": "標準サポート 5 年の、推定", "source": "Canonical の公式（要確認）"},
+    {"name": "PostgreSQL 16", "where": "docker-compose.yml の db（postgres:16）", "eol": "2028-11-09", "verified": true,
+     "note": "メジャーバージョンの更新は、dump と、復元・検査（DB 編）で、事前に、練習", "source": "endoflife.date（PostgreSQL 16）"},
+    {"name": "Python 3.12", "where": "Dockerfile（python:3.12-slim）", "eol": "2028-10-02", "verified": true,
+     "note": "セキュリティ修正の、終了", "source": "Python の公式のスケジュール（検索で確認）"},
+    {"name": "Node.js 22", "where": "frontend/Dockerfile（node:22-slim）・CI", "eol": "2027-04-30", "verified": true,
+     "note": "2026-10 から、メンテナンス LTS。ビルド用（本番のイメージには、入らない）", "source": "Node.js の公式のスケジュール（検索で確認）"},
+    {"name": "nginx（nginxinc/nginx-unprivileged:1.27-alpine）", "where": "docker-compose.production.yml の edge・frontend/Dockerfile", "eol": null, "verified": false,
+     "note": "追従型: 上流の安定版に、追従する（古い版は、サポートされない。診断の、実例 1）。Dependabot の PR で更新", "source": "nginx.org"}
+  ]
+}

@@ -1,0 +1,28 @@
+name: Ops weekly
+
+# 毎週の、運用の確認（運用・保守編 第 7 章）: サポート終了（EOL）の近い物・依存の既知の脆弱性。
+# 警告（半年前）は、注釈で、見せ、失敗にしない。重大（3 か月前・過ぎた）は、失敗にし、GitHub が、通知する。
+on:
+  schedule:
+    - cron: "0 0 * * 1"   # 毎週月曜 9:00（日本時間）
+  workflow_dispatch:
+
+jobs:
+  eol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: サポート終了（EOL）の確認
+        run: |
+          set +e
+          python scripts/eol_check.py
+          code=$?
+          if [ "$code" = "1" ]; then echo "::warning::サポート終了が、半年以内の物がある（docs/ops/更新計画.md）"; exit 0; fi
+          exit $code
+      - name: 依存の既知の脆弱性（固定した版）
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.lock --no-deps --disable-pip
