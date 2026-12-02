@@ -204,3 +204,18 @@ def test_scripts_run_on_the_host_stay_compatible_with_python_3_10():
                 names = [n.strip() for n in line.split("import", 1)[1].split(",")]
                 assert "UTC" not in names, f"{name}: datetime.UTC は、3.11 以降（timezone.utc を、使う）"
         assert "tomllib" not in source and "datetime.UTC" not in source, name
+
+
+def test_every_shell_script_is_committed_as_executable():
+    """実行権限が無いと、Linux で `scripts/x.sh` が、Permission denied になる（確認環境で見つかった）。"""
+    import subprocess
+
+    out = subprocess.run(
+        ["git", "ls-files", "-s", "scripts/*.sh"],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    not_exec = [line.split("\t")[1] for line in out.splitlines() if not line.startswith("100755")]
+    assert not_exec == []
