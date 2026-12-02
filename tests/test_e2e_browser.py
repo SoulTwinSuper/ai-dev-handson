@@ -56,7 +56,7 @@ def site(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("e2e")
     api_port, web_port = free_port(), free_port()
     env = {**os.environ, "DATABASE_URL": f"sqlite:///{tmp / 'e2e.db'}", "BCRYPT_ROUNDS": "4",
-           "SECRET_KEY": "e2e-secret-key-e2e-secret-key-0123456789"}
+           "SECRET_KEY": "e7c1a94d2b6f08e35a7d9c1b4f6e8a02d3c5b7e9f1a4c6d8"}  # 弱い鍵では、起動しない（決定 0044）
     api = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "app.main:create_app", "--factory", "--port", str(api_port)],
         cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

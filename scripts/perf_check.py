@@ -191,7 +191,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         url = args.database_url or f"sqlite:///{Path(tmp) / 'perf.db'}"
         env = {"DATABASE_URL": url, "BCRYPT_ROUNDS": "4",  # 準備（ログイン）を、速くする。測る対象は、一覧・検索・コメント
-               "SECRET_KEY": "perf-secret-key-perf-secret-key-0123456789"}
+               "SECRET_KEY": "b3d5f7a9c1e3052d4f6a8c0e2b4d6f8a1c3e5b7d9f0a2c4e"}  # 弱い鍵では、起動しない（決定 0044）
         if args.database_url:
             from sqlalchemy import text
 

@@ -56,6 +56,7 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [030](issues/030-smoke-script-pipefail-with-grep-q.md) | 動作の確認（smoke）の、スクリプト自身が、誤って、「拒否されていない」と、判定した | 2026-12-02 |
 | [031](issues/031-two-deploys-at-once-broke-the-rollback.md) | 同時に、2 つの反映を、実行すると、巻き戻しが、失敗した | 2026-12-02 |
 | [032](issues/032-weak-secret-in-env-took-the-service-down-and-rollback-could-not-help.md) | 弱い署名の鍵を、`.env` に書いて反映すると、起動に失敗し、巻き戻しても、戻らなかった | 2026-12-02 |
+| [033](issues/033-new-key-check-broke-the-scripts-that-start-the-app.md) | 新しい鍵の検査で、アプリを起動する、E2E・性能試験の、補助が、起動できなくなった（CI で落ちる所だった） | 2026-12-02 |
 
 ### 決定の記録（`decisions/`）
 

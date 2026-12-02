@@ -316,3 +316,17 @@ def test_weak_password_error_points_at_the_password_field_with_a_clean_reason(en
     assert detail["field"] == "password"
     assert detail["message"].startswith("このパスワードは、使えません:") and "passwordpassword" not in detail["message"]
 
+
+def test_every_secret_key_written_in_tests_and_scripts_is_one_the_app_accepts():
+    """鍵の検査（決定 0044）を、足した時、アプリを起動する補助（E2E・性能試験）の鍵が、拒否され、起動できなくなった（#033）。"""
+    import re
+
+    # 文字列の、繰り返し（"k" * 31）は、わざと、短い・弱い鍵（拒否の、検査）なので、対象外
+    pattern = re.compile(r'"SECRET_KEY":\s*"([^"]+)"(?!\s*\*)')
+    checked = 0
+    for path in [*(ROOT / "tests").glob("*.py"), *(ROOT / "scripts").glob("*.py")]:
+        for value in pattern.findall(path.read_text(encoding="utf-8")):
+            checked += 1
+            assert len(value) >= 32 and secret_key_weakness(value) is None, f"{path.name}: アプリが、拒否する鍵"
+    assert checked >= 2  # E2E の補助・性能試験（検査が、空振りしていない）
+
