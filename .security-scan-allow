@@ -5,3 +5,4 @@ tests/conftest.py | secret-assignment | 試験用の、架空の値（テスト�
 tests/test_e2e_browser.py | secret-assignment | 試験用の、架空のパスワード
 scripts/perf_check.py | secret-assignment | 性能試験用の、架空のパスワード（試験用の、使い捨てのデータベースだけで使う）
 tests/test_logging_and_errors.py | url-with-password | ログに、パスワードが、出ないことの検査（架空の値を、わざと、渡す）
+tests/test_security_scan.py | * | 検査の道具の、検査用の、架空の値（見つけるべき形を、わざと、含める。AWS の例の形・架空のパスワード・架空の URL）
