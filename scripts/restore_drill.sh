@@ -51,7 +51,7 @@ case "$dump" in
          openssl enc -d -aes-256-cbc -pbkdf2 -in "$dump" -out "$work/dump" -pass "file:${BACKUP_PASSPHRASE_FILE}" || fail "復号に、失敗（パスフレーズ）" ;;
   *) cp "$dump" "$work/dump" ;;
 esac
-"${COMPOSE[@]}" exec -T db pg_restore -U helpdesk --no-owner -d helpdesk < "$work/dump" || fail "データベースの、復元に、失敗"
+"${COMPOSE[@]}" exec -T db pg_restore -U helpdesk --no-owner --no-privileges -d helpdesk < "$work/dump" || fail "データベースの、復元に、失敗"
 
 step "⑤ 全体を、起動（migrate が、アプリ用の、ロールを、作り直す。ロールは、バックアップに、含まれない）"
 "${COMPOSE[@]}" up -d --wait --wait-timeout 240 >/dev/null 2>&1 || fail "全体が、healthy にならない"

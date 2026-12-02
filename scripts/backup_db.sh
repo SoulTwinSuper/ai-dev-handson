@@ -24,14 +24,14 @@ if [ -n "${BACKUP_DATABASE_URL:-}" ]; then
   db_name="${BACKUP_DATABASE_URL##*/}"
   pg_dump_cmd()    { pg_dump -Fc --no-owner "$BACKUP_DATABASE_URL" "$@"; }
   psql_cmd()       { local d="$1"; shift; PGOPTIONS='-c client_min_messages=warning' psql "${base_url}/${d}" -v ON_ERROR_STOP=1 -q "$@"; }
-  pg_restore_cmd() { local d="$1"; shift; pg_restore --no-owner -d "${base_url}/${d}" "$@"; }
+  pg_restore_cmd() { local d="$1"; shift; pg_restore --no-owner --no-privileges -d "${base_url}/${d}" "$@"; }
   pg_list_cmd()    { pg_restore --list "$1" >/dev/null; }
 else
   COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.production.yml)
   db_name=helpdesk
   pg_dump_cmd()    { "${COMPOSE[@]}" exec -T db pg_dump -U helpdesk -Fc --no-owner helpdesk "$@"; }
   psql_cmd()       { local d="$1"; shift; "${COMPOSE[@]}" exec -T db psql -U helpdesk -d "$d" -v ON_ERROR_STOP=1 -q "$@"; }
-  pg_restore_cmd() { local d="$1"; shift; "${COMPOSE[@]}" exec -T db pg_restore -U helpdesk --no-owner -d "$d" "$@"; }
+  pg_restore_cmd() { local d="$1"; shift; "${COMPOSE[@]}" exec -T db pg_restore -U helpdesk --no-owner --no-privileges -d "$d" "$@"; }
   pg_list_cmd()    { "${COMPOSE[@]}" exec -T db pg_restore --list < "$1" >/dev/null; }
 fi
 
