@@ -62,6 +62,7 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [036](issues/036-docker-kill-is-a-manual-stop-and-skips-the-restart-policy.md) | 「落ちたら、再起動する」の、確認で、`docker kill` を使ったら、`restart: always` でも、戻らなかった | 2026-12-03 |
 | [037](issues/037-health-stayed-200-while-the-database-was-down.md) | データベースが、落ちても、`/health` は、200 のまま。外形監視が、データベースの停止を、見逃した | 2026-12-03 |
 | [038](issues/038-failed-backup-left-an-empty-file-that-pushed-out-good-generations.md) | 失敗したバックアップが、空のファイルを残し、世代に数えられて、正常な古い世代を、押し出す所だった | 2026-12-03 |
+| [039](issues/039-restore-into-fresh-server-failed-because-roles-are-not-in-the-dump.md) | 新しいサーバーへの復元が、失敗した（ロールが、ダンプに、無く、GRANT が、全て、エラー） | 2026-12-02 |
 
 ### 決定の記録（`decisions/`）
 
