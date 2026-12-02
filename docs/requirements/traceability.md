@@ -37,7 +37,7 @@
 | NFR-SEC-003 | 設定と認証情報の外出し | Must | 概念: アーキテクチャ方針／詳細: 設定とシークレット、連携仕様書 | コード: app/config.py | tests/test_config.py、test_infra.py、test_security_scan.py |
 | NFR-OPS-001 | ログ | Should | 概念: アーキテクチャ方針／基本: エラー設計／詳細: ログ設計 | コード: app/logging_setup.py | tests/test_logging_and_errors.py |
 | NFR-OPS-002 | バックアップと復元 | Must | 概念: アーキテクチャ方針 | scripts/backup_db.sh（backup・verify・restore。7 世代・チェックサム・暗号化・遠隔地フック）、deploy/systemd/（毎日 3:00）、docs/db/バックアップと復元の設計.md | tests/test_db_operations.py、test_infra.py |
-| NFR-OPS-003 | 外形監視 | Should | 概念: アーキテクチャ方針／基本: openapi、権限表／詳細: 処理詳細 | GET /health（app/main.py） | tests/test_health.py、test_infra.py |
+| NFR-OPS-003 | 外形監視 | Should | 概念: アーキテクチャ方針／基本: openapi、エラー設計、権限表／詳細: 処理詳細 | GET /health（app/main.py） | tests/test_health.py、test_infra.py |
 | NFR-MNT-001 | 変更の安全 | Must | 概念: アーキテクチャ方針 | scripts/deploy.sh（事前確認・健全性の待ち・動作の確認・自動の巻き戻し・履歴）、.github/workflows/ci.yml | tests/test_infra.py |
 | NFR-DATA-001 | データの保持 | Should | 概念: ドメインモデル／基本: 論理ER／詳細: ログ設計 | app/services/retention_service.py・app/cli.py（retention-list。一覧のみ。削除は人が承認）、docs/db/保持と削除.md、名前つきの volume | tests/test_db_operations.py、test_infra.py |
 | REQ-ADM-002 | 最初の管理者の作成 | Must | 概念: ドメインモデル／基本: 機能一覧 | コード: app/cli.py | tests/test_admin.py |
@@ -49,7 +49,7 @@
 | NFR-SEC-009 | 依存と認証情報の混入の検査 | Must | 概念: アーキテクチャ方針 | requirements.lock・Dockerfile（--require-hashes）・scripts/security_scan.py・.github/workflows/ci.yml（security ジョブ）・.github/dependabot.yml | tests/test_security_controls.py、test_security_scan.py |
 | NFR-SEC-010 | 公開面の防御 | Should | 概念: アーキテクチャ方針 | コード: app/main.py | tests/test_security_attacks.py、test_security_controls.py |
 | NFR-PRV-001 | 個人情報の削除の請求への対応 | Should | 概念: アーキテクチャ方針 | コード: app/services/privacy_service.py | tests/test_privacy.py |
-| NFR-OPS-004 | 監視と報告 | Should | 概念: アーキテクチャ方針 | scripts/ops_report.py・scripts/db_health.sh・ops/thresholds.json | tests/test_db_health.py、test_ops_report.py、test_ops_scripts.py |
+| NFR-OPS-004 | 監視と報告 | Should | 概念: アーキテクチャ方針／基本: openapi、エラー設計、権限表／詳細: 処理詳細 | scripts/ops_report.py・scripts/db_health.sh・ops/thresholds.json | tests/test_db_health.py、test_ops_report.py、test_ops_scripts.py |
 | NFR-OPS-005 | バックアップの定期実行・失敗の検知・復旧の訓練 | Must | 概念: アーキテクチャ方針 | scripts/notify.sh・scripts/backup_status.sh・scripts/restore_drill.sh・deploy/systemd/ | tests/test_ops_scripts.py |
 | NFR-OPS-006 | 障害の調査 | Should | 概念: アーキテクチャ方針 | scripts/ops_report.py（--trace。相関 ID） | tests/test_ops_report.py |
 | NFR-MNT-002 | 提供元の保守の終了（EOL）の把握と更新の計画 | Should | 概念: アーキテクチャ方針 | scripts/eol_check.py・ops/eol.json・.github/workflows/ops-weekly.yml | tests/test_eol_check.py |
