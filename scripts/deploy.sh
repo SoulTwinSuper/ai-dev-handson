@@ -26,6 +26,11 @@ record() { mkdir -p "$(dirname "$HISTORY")"; echo "$(date '+%F %T') | $1 | $2 ->
 # 「前の状態」は、最初の実行（古い版のスクリプト）が、記録し、やり直しの実行（新しい版のスクリプト）に、渡す
 previous="${DEPLOY_PREVIOUS:-$(git rev-parse --short HEAD 2>/dev/null || echo unknown)}"
 
+# やり直しの実行（取得した、新しい版の手順）が、事前の確認で、失敗した時は、取得前の版に、戻す。
+# （戻さないと、コードは、新しい版で、動いているコンテナは、古い版、という、食い違いが、残る。#028）
+trap 'rc=$?; if [ "$rc" = "2" ] && [ -n "${DEPLOY_REEXECED:-}" ] && [ "$previous" != "unknown" ]   && [ "$(git rev-parse --short HEAD 2>/dev/null)" != "$previous" ]; then
+  git checkout --quiet "$previous" && log "検査に失敗したので、取得前の版（$previous）に、戻した"; fi' EXIT
+
 # ① 事前の確認 -------------------------------------------------------------
 [ -f .env ] || { log "NG: .env がない（.env.example を、コピーして、値を設定する）"; exit 2; }
 perm="$(stat -c '%a' .env 2>/dev/null || stat -f '%Lp' .env)"

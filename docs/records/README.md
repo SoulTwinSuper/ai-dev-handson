@@ -51,6 +51,7 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [025](issues/025-the-secret-scanner-had-holes-and-noise.md) | 認証情報の、検査道具を、検査したら、見逃し 3 件と、数百件の、誤検出が、見つかった | 2026-12-02 |
 | [026](issues/026-frontend-dev-dependencies-had-critical-vulnerabilities.md) | 画面の、開発用の依存に、重大な脆弱性が、6 件（critical 2・high 1）あった | 2026-12-02 |
 | [027](issues/027-sealing-audit-logs-on-write-would-deadlock.md) | 監査ログの、封印を、書き込みの時に、行う設計は、デッドロックを、起こす（設計の段階で、気づいた） | 2026-12-02 |
+| [028](issues/028-failed-precheck-left-code-ahead-of-containers.md) | 反映が、事前の確認で失敗すると、コードだけが、新しい版に、進んだ状態が、残った | 2026-12-02 |
 
 ### 決定の記録（`decisions/`）
 

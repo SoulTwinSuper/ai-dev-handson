@@ -238,3 +238,11 @@ def test_nginx_config_is_mounted_as_a_directory_not_as_single_files(prod):
     volumes = prod["services"]["edge"]["volumes"]
     assert "./deploy/nginx:/etc/nginx/conf.d:ro" in volumes
     assert not any(v.endswith(".conf:ro") or v.endswith(".inc:ro") for v in volumes)
+
+
+def test_a_failed_precheck_in_the_reexecuted_deploy_restores_the_previous_version():
+    """取得した版の手順が、事前の確認で、失敗した時は、取得前の版に、戻す（#028。コードだけ、進んだ状態を、残さない）。"""
+    script = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+    assert "trap " in script and "EXIT" in script
+    trap = script[script.index("trap "):script.index("# ① 事前の確認")]
+    assert 'git checkout --quiet "$previous"' in trap and "DEPLOY_REEXECED" in trap and '"$rc" = "2"' in trap
