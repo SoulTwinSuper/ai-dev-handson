@@ -244,3 +244,16 @@ def test_the_after_hook_receives_the_new_backup(migrated, tmp_path):
     assert len(list(copy.glob("helpdesk-*.dump"))) == 1
     failing = script(migrated, "backup", str(tmp_path / "o"), env={"BACKUP_AFTER_HOOK": "false"}, check=False)
     assert failing.returncode == 3 and "後処理が失敗" in failing.stdout
+
+
+def test_a_failed_backup_leaves_no_file_and_does_not_push_out_good_generations(tmp_path):
+    """データベースが、落ちている時の、バックアップは、空のファイルを、残していた。世代に、数えられ、正常な、古い世代を、押し出す（#038）。"""
+    good = tmp_path / "helpdesk-20261201-030000.dump"
+    good.write_bytes(b"x" * 2000)
+    (tmp_path / f"{good.name}.sha256").write_text("0" * 64 + "  " + good.name + chr(10), encoding="utf-8")
+    environment = {**os.environ, "BACKUP_DATABASE_URL": "postgresql://nobody@127.0.0.1:1/none", "BACKUP_KEEP": "1"}
+    result = subprocess.run(["bash", str(BACKUP), "backup", str(tmp_path)], cwd=ROOT, env=environment,
+                            capture_output=True, text=True, encoding="utf-8")
+    assert result.returncode != 0
+    names = sorted(p.name for p in tmp_path.iterdir())
+    assert names == [good.name, f"{good.name}.sha256"], names  # 空のファイル・.partial が、残らず、正常な世代は、無傷

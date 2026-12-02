@@ -51,9 +51,14 @@ case "$cmd" in
     chmod 700 "$dir"
     stamp="$(date +%Y%m%d-%H%M%S)"
     file="$dir/helpdesk-${stamp}.dump"
-    pg_dump_cmd > "$file"
+    # 一時の名前（.partial）に、書き、**読めることを、確認してから**、本来の名前にする。失敗しても、空のファイルを、残さない
+    # （残すと、世代に、数えられ、古い、正常な、バックアップを、押し出してしまう。#038）
+    part="$file.partial"
+    trap 'rm -f "$part"' EXIT
+    pg_dump_cmd > "$part" || { echo "NG: バックアップの、取得に、失敗（データベースに、接続できない 等）"; exit 1; }
     # 空・壊れたバックアップを、残さない（読めることを、確認する）
-    if [ ! -s "$file" ] || ! pg_list_cmd "$file" 2>/dev/null; then rm -f "$file"; echo "NG: バックアップが、空・または、読めない"; exit 1; fi
+    if [ ! -s "$part" ] || ! pg_list_cmd "$part" 2>/dev/null; then echo "NG: バックアップが、空・または、読めない"; exit 1; fi
+    mv "$part" "$file"
     # 添付ファイル（volume）も、同じ時点で、取る（DB の添付の行と、実体が、そろう）
     if [ -z "${BACKUP_DATABASE_URL:-}" ]; then
       att="$dir/attachments-${stamp}.tar.gz"
