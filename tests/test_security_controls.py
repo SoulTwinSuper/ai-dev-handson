@@ -217,7 +217,12 @@ def test_ci_runs_the_security_checks():
 
 def test_the_edge_limits_login_and_registration_and_answers_429():
     conf = (ROOT / "deploy" / "nginx" / "edge.conf").read_text(encoding="utf-8")
-    assert "zone=login" in conf and "zone=register" in conf and "limit_req_status 429" in conf
+    # 区画の宣言（limit_req_zone）だけでなく、**その場所に、適用**されていること（ミューテーション検査が、検出した穴）
+    for path, zone in (("/api/auth/login", "login"), ("/api/auth/register", "register")):
+        block = conf[conf.index(f"location = {path}"):]
+        block = block[:block.index("}")]
+        assert f"limit_req zone={zone} " in block, f"{path} に、回数の制限が、適用されていない"
+    assert "limit_req_status 429" in conf
     assert conf.count("server_tokens off") >= 2
     assert "TLSv1.2 TLSv1.3" in conf and "Strict-Transport-Security" in conf and "Content-Security-Policy" in conf
 
