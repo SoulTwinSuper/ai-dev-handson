@@ -57,6 +57,10 @@ AI は、会話をまたいで忘れます。**記録が、文脈をつなぎま
 | [031](issues/031-two-deploys-at-once-broke-the-rollback.md) | 同時に、2 つの反映を、実行すると、巻き戻しが、失敗した | 2026-12-02 |
 | [032](issues/032-weak-secret-in-env-took-the-service-down-and-rollback-could-not-help.md) | 弱い署名の鍵を、`.env` に書いて反映すると、起動に失敗し、巻き戻しても、戻らなかった | 2026-12-02 |
 | [033](issues/033-new-key-check-broke-the-scripts-that-start-the-app.md) | 新しい鍵の検査で、アプリを起動する、E2E・性能試験の、補助が、起動できなくなった（CI で落ちる所だった） | 2026-12-02 |
+| [034](issues/034-host-python-is-older-than-the-app.md) | 機器の標準の Python（3.10）で、運用の報告が、動かなかった（`datetime.UTC` は、3.11 以降） | 2026-12-03 |
+| [035](issues/035-server-own-lines-made-a-false-format-alarm.md) | 監視の報告が、サーバー自身の行（アクセスログ・スタックトレース）を、「ログの形式の乱れ」と、誤って、警告した | 2026-12-03 |
+| [036](issues/036-docker-kill-is-a-manual-stop-and-skips-the-restart-policy.md) | 「落ちたら、再起動する」の、確認で、`docker kill` を使ったら、`restart: always` でも、戻らなかった | 2026-12-03 |
+| [037](issues/037-health-stayed-200-while-the-database-was-down.md) | データベースが、落ちても、`/health` は、200 のまま。外形監視が、データベースの停止を、見逃した | 2026-12-03 |
 
 ### 決定の記録（`decisions/`）
 
